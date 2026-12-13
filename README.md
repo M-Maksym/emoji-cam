@@ -118,7 +118,7 @@ check from a Mac, `cargo check --target x86_64-pc-windows-msvc` with a stub C co
 ### CI
 
 `.github/workflows/build.yml` runs fmt, clippy `-D warnings`, tests and a release build on
-`macos-14` and `windows-latest`. The Windows job builds the installer and the portable zip.
+`macos-latest` (Apple Silicon) and `windows-latest`. The Windows job builds the installer and the portable zip.
 Pushing a `v*` tag creates a GitHub Release with the artifacts.
 
 ## Project layout
