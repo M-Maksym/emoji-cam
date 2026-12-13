@@ -139,6 +139,6 @@ Data lives in `%APPDATA%\MemeCam` / `~/Library/Application Support/MemeCam` (`co
 `memes/`, `logs/`). Every 10 seconds the log records the average time of each stage, FPS, CPU and RAM.
 `memecam --bench-overlay` runs a quick compositing benchmark without a camera.
 
-More documents: [DECISIONS.md](DECISIONS.md) (design decisions and deviations from the spec, in
-Ukrainian), [TESTING.md](TESTING.md) (manual Windows checklist, in Ukrainian),
+More documents: [DECISIONS.md](DECISIONS.md) (design decisions and deviations from the spec),
+[TESTING.md](TESTING.md) (automated tests and the manual Windows checklist),
 [assets/models/LICENSES.md](assets/models/LICENSES.md) (model and asset licences).
