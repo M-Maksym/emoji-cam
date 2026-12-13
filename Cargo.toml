@@ -2,6 +2,7 @@
 name = "memecam"
 version = "0.1.0"
 edition = "2021"
+rust-version = "1.88"
 description = "Webcam meme overlay with emotion/gesture detection and a virtual camera"
 license = "MIT"
 build = "build.rs"
