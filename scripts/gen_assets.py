@@ -110,12 +110,13 @@ MEMES = [
     # (file, name, emoji, caption, colours, trigger)
     ("happy.png", "Радість", "😀", "ЯК ЖЕ КЛАСНО!", ((255, 200, 40), (255, 120, 30)), {"type": "emotion", "emotion": "happy", "min_confidence": 0.6}),
     ("sad.png", "Сум", "😢", "НУ Й НУ...", ((90, 130, 220), (40, 60, 140)), {"type": "emotion", "emotion": "sad", "min_confidence": 0.5}),
-    ("angry.png", "Злість", "😠", "Я АБСОЛЮТНО СПОКІЙНИЙ", ((230, 60, 50), (120, 20, 30)), {"type": "emotion", "emotion": "angry", "min_confidence": 0.5}),
+    ("angry.png", "Злість", "😠", "Я СПОКІЙНИЙ!", ((230, 60, 50), (120, 20, 30)), {"type": "emotion", "emotion": "angry", "min_confidence": 0.5}),
     ("thumbs_up.png", "Лайк", "👍", "ЛАЙК!", ((60, 200, 120), (20, 120, 80)), {"type": "gesture", "gesture": "thumbs_up"}),
     ("thumbs_down.png", "Дизлайк", "👎", "НЕ ЗАЙШЛО", ((120, 120, 130), (60, 60, 70)), {"type": "gesture", "gesture": "thumbs_down"}),
     ("peace.png", "Мир", "✌", "МИР ВАМ", ((150, 90, 230), (80, 40, 160)), {"type": "gesture", "gesture": "peace"}),
     ("fist.png", "Тримаємось", "✊", "ТРИМАЄМОСЬ!", ((240, 140, 40), (170, 60, 20)), {"type": "gesture", "gesture": "fist"}),
     ("ok.png", "Все ок", "👌", "ВСЕ ОК", ((40, 180, 220), (20, 100, 160)), {"type": "gesture", "gesture": "ok"}),
+    ("heart.png", "Серце", "❤", "ЛЮБЛЮ ВАС!", ((255, 90, 130), (200, 30, 80)), {"type": "gesture", "gesture": "heart"}),
     ("brb.png", "Зараз повернусь", "🚶", "ЗАРАЗ ПОВЕРНУСЬ", ((70, 70, 90), (30, 30, 45)), {"type": "no_face"}),
 ]
 

@@ -58,16 +58,19 @@ pub enum Gesture {
     OpenPalm,
     Fist,
     Ok,
+    /// Two hands forming a heart (index tips touch on top, thumb tips below).
+    Heart,
 }
 
 impl Gesture {
-    pub const ALL: [Gesture; 6] = [
+    pub const ALL: [Gesture; 7] = [
         Gesture::ThumbsUp,
         Gesture::ThumbsDown,
         Gesture::Peace,
         Gesture::OpenPalm,
         Gesture::Fist,
         Gesture::Ok,
+        Gesture::Heart,
     ];
 
     pub fn icon(self) -> &'static str {
@@ -78,6 +81,7 @@ impl Gesture {
             Gesture::OpenPalm => "🖐",
             Gesture::Fist => "✊",
             Gesture::Ok => "👌",
+            Gesture::Heart => "❤",
         }
     }
 }
@@ -161,8 +165,8 @@ pub struct DetectionState {
     pub gesture_raw: Option<Gesture>,
     /// Debounced gesture (held at least `gesture_hold_ms`).
     pub gesture: Option<Gesture>,
-    /// Hand landmarks in source-frame pixels (for debug overlay).
-    pub hand_landmarks: Option<Vec<[f32; 2]>>,
+    /// Landmarks of each tracked hand in source-frame pixels (debug overlay).
+    pub hand_landmarks: Vec<Vec<[f32; 2]>>,
     pub emotion_error: Option<String>,
     pub gesture_error: Option<String>,
     pub emotions_active: bool,

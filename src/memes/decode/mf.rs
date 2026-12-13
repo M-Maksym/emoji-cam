@@ -7,8 +7,8 @@
 use std::path::Path;
 
 use windows::core::{GUID, HSTRING};
-use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
 use windows::Win32::Media::MediaFoundation::*;
+use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
 use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_MULTITHREADED};
 use windows::Win32::System::LibraryLoader::LoadLibraryW;
 

@@ -128,6 +128,38 @@ pub fn classify(lm: &[Pt]) -> Option<Gesture> {
     None
 }
 
+/// Two hands forming a heart: index fingertips touch on top, thumb tips touch
+/// below them, wrists further down.
+pub fn classify_two(a: &[Pt], b: &[Pt]) -> Option<Gesture> {
+    if a.len() < 21 || b.len() < 21 {
+        return None;
+    }
+    let s = (palm_size(a) + palm_size(b)) / 2.0;
+    let index_touch = dist(a[8], b[8]) < s * 0.6;
+    let thumb_touch = dist(a[4], b[4]) < s * 0.6;
+    let index_y = (a[8][1] + b[8][1]) / 2.0;
+    let thumb_y = (a[4][1] + b[4][1]) / 2.0;
+    let wrists_low = a[0][1] > thumb_y && b[0][1] > thumb_y;
+    // The two hands must be side by side (not the same hand seen twice).
+    let apart = dist(a[0], b[0]) > s * 0.8;
+    if index_touch && thumb_touch && index_y < thumb_y - s * 0.3 && wrists_low && apart {
+        Some(Gesture::Heart)
+    } else {
+        None
+    }
+}
+
+/// Gesture for all tracked hands: two-hand gestures win, otherwise the first
+/// hand with a recognised gesture.
+pub fn classify_hands(hands: &[Vec<Pt>]) -> Option<Gesture> {
+    if hands.len() >= 2 {
+        if let Some(g) = classify_two(&hands[0], &hands[1]) {
+            return Some(g);
+        }
+    }
+    hands.iter().find_map(|h| classify(h))
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -265,5 +297,52 @@ pub(crate) mod tests {
         assert!(thumb_extended(&lm));
         let lm = synth_hand(true, true, true, true, ThumbPose::Tucked, 0.0);
         assert!(!thumb_extended(&lm));
+    }
+
+    /// Left and right hand meeting in a heart shape.
+    fn heart_hands() -> (Vec<Pt>, Vec<Pt>) {
+        let half = |dir: f32| -> Vec<Pt> {
+            let mut lm = vec![[0.0f32, 0.0]; 21];
+            let x = |dx: f32| 300.0 + dir * dx;
+            lm[0] = [x(90.0), 380.0]; // wrist, low and outside
+            lm[9] = [x(80.0), 300.0]; // middle MCP
+            lm[5] = [x(70.0), 290.0];
+            lm[13] = [x(85.0), 305.0];
+            lm[17] = [x(90.0), 315.0];
+            lm[8] = [x(4.0), 200.0]; // index tip at the top centre
+            lm[4] = [x(4.0), 330.0]; // thumb tip at the bottom centre
+            for i in [1, 2, 3, 6, 7, 10, 11, 12, 14, 15, 16, 18, 19, 20] {
+                lm[i] = [x(60.0), 280.0];
+            }
+            lm
+        };
+        (half(-1.0), half(1.0))
+    }
+
+    #[test]
+    fn heart_with_two_hands() {
+        let (a, b) = heart_hands();
+        assert_eq!(classify_two(&a, &b), Some(Gesture::Heart));
+        assert_eq!(
+            classify_hands(&[a.clone(), b.clone()]),
+            Some(Gesture::Heart)
+        );
+        // Same hand twice is not a heart.
+        assert_eq!(classify_two(&a, &a), None);
+        // Hands apart → no heart.
+        let far: Vec<Pt> = b.iter().map(|p| [p[0] + 300.0, p[1]]).collect();
+        assert_eq!(classify_two(&a, &far), None);
+    }
+
+    #[test]
+    fn single_hand_falls_back() {
+        let open = synth_hand(true, true, true, true, ThumbPose::Side, 0.0);
+        let fist = synth_hand(false, false, false, false, ThumbPose::Tucked, 0.0);
+        assert_eq!(
+            classify_hands(std::slice::from_ref(&open)),
+            Some(Gesture::OpenPalm)
+        );
+        assert_eq!(classify_hands(&[open, fist]), Some(Gesture::OpenPalm));
+        assert_eq!(classify_hands(&[]), None);
     }
 }

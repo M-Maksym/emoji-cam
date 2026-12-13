@@ -224,11 +224,13 @@ impl Detectors {
                     let t = Instant::now();
                     let redetect = cfg.rate_hz.max(1);
                     match tracker.process(&self.analysis, frame, redetect) {
-                        Ok(hand) => {
-                            let raw = hand.as_ref().and_then(|h| gesture::classify(&h.landmarks));
+                        Ok(hands) => {
+                            let lms: Vec<Vec<[f32; 2]>> =
+                                hands.into_iter().map(|h| h.landmarks).collect();
+                            let raw = gesture::classify_hands(&lms);
                             st.gesture_raw = raw;
                             st.gesture = self.gestures.push(raw, now_ms);
-                            st.hand_landmarks = hand.map(|h| h.landmarks);
+                            st.hand_landmarks = lms;
                         }
                         Err(e) => st.gesture_error = Some(format!("{e:#}")),
                     }

@@ -1,6 +1,8 @@
 //! egui application: preview on the left, sidebar on the right, meme library
 //! as a full panel in place of the preview.
 
+#[cfg(any(windows, target_os = "macos"))]
+mod desktop;
 mod library;
 mod sidebar;
 mod textures;
@@ -93,6 +95,10 @@ pub struct MemeCamApp {
     last_activation_check: Instant,
     pending_bundle: Option<PathBuf>,
     dev_shot: Option<DevScreenshot>,
+    #[cfg(any(windows, target_os = "macos"))]
+    tray: Option<desktop::Tray>,
+    #[cfg(any(windows, target_os = "macos"))]
+    global_keys: Option<desktop::GlobalHotkeys>,
 }
 
 impl MemeCamApp {
@@ -159,6 +165,14 @@ impl MemeCamApp {
             last_activation_check: Instant::now(),
             pending_bundle: None,
             dev_shot: DevScreenshot::from_env(),
+            #[cfg(any(windows, target_os = "macos"))]
+            tray: desktop::Tray::new(&cc.egui_ctx)
+                .map_err(|e| tracing::warn!("tray icon unavailable: {e:#}"))
+                .ok(),
+            #[cfg(any(windows, target_os = "macos"))]
+            global_keys: desktop::GlobalHotkeys::new(&cc.egui_ctx)
+                .map_err(|e| tracing::warn!("global hotkeys unavailable: {e:#}"))
+                .ok(),
         };
         if fresh {
             app.restore_defaults();
@@ -676,7 +690,7 @@ impl MemeCamApp {
                 );
             }
         }
-        if let Some(lm) = &det.hand_landmarks {
+        for lm in &det.hand_landmarks {
             const BONES: [(usize, usize); 20] = [
                 (0, 1),
                 (1, 2),
@@ -707,8 +721,7 @@ impl MemeCamApp {
                     );
                 }
             }
-            if let Some(g) = det.gesture_raw {
-                let p = lm[0];
+            if let (Some(g), Some(p)) = (det.gesture_raw, lm.first()) {
                 painter.text(
                     map(p[0], p[1]),
                     egui::Align2::CENTER_TOP,
@@ -783,7 +796,43 @@ pub fn hotkey_string(key: Key, mods: Modifiers) -> String {
     s
 }
 
+impl MemeCamApp {
+    /// Tray menu and system-wide hotkeys; runs even while the window is hidden.
+    fn desktop_events(&mut self, ctx: &egui::Context) {
+        #[cfg(any(windows, target_os = "macos"))]
+        {
+            let actions = self.tray.as_ref().map(|t| t.poll()).unwrap_or_default();
+            for a in actions {
+                match a {
+                    desktop::TrayAction::Show => {
+                        ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+                        ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+                        ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+                    }
+                    desktop::TrayAction::NoMeme => self.set_manual(ManualChoice::NoMeme),
+                    desktop::TrayAction::Auto => self.set_manual(ManualChoice::Auto),
+                    desktop::TrayAction::Quit => {
+                        ctx.send_viewport_cmd(egui::ViewportCommand::Close)
+                    }
+                }
+            }
+            if let Some(g) = &mut self.global_keys {
+                g.sync(&self.library.memes, self.config.global_hotkeys);
+                for id in g.poll() {
+                    self.set_manual(ManualChoice::Meme(id));
+                }
+            }
+        }
+        let _ = ctx;
+    }
+}
+
 impl eframe::App for MemeCamApp {
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.desktop_events(ctx);
+        self.poll_imports();
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         let minimized = ctx.input(|i| i.viewport().minimized.unwrap_or(false));
@@ -882,15 +931,29 @@ struct DevScreenshot {
 impl DevScreenshot {
     fn from_env() -> Option<Self> {
         let path = PathBuf::from(std::env::var_os("MEMECAM_SCREENSHOT")?);
-        let delay = std::env::var("MEMECAM_SCREENSHOT_DELAY").ok().and_then(|v| v.parse().ok()).unwrap_or(8.0);
-        let library = std::env::var("MEMECAM_SCREENSHOT_VIEW").map(|v| v == "library").unwrap_or(false);
-        Some(Self { path, delay: Duration::from_secs_f32(delay), started: Instant::now(), requested: false, library, done: Default::default() })
+        let delay = std::env::var("MEMECAM_SCREENSHOT_DELAY")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(8.0);
+        let library = std::env::var("MEMECAM_SCREENSHOT_VIEW")
+            .map(|v| v == "library")
+            .unwrap_or(false);
+        Some(Self {
+            path,
+            delay: Duration::from_secs_f32(delay),
+            started: Instant::now(),
+            requested: false,
+            library,
+            done: Default::default(),
+        })
     }
 }
 
 impl MemeCamApp {
     fn dev_screenshot(&mut self, ctx: &egui::Context) {
-        let Some(shot) = &mut self.dev_shot else { return };
+        let Some(shot) = &mut self.dev_shot else {
+            return;
+        };
         if shot.library && self.view != View::Library {
             self.view = View::Library;
             self.lib_ui.selected = self.library.memes.first().map(|m| m.id);

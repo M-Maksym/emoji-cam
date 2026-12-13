@@ -3,7 +3,9 @@ fn rss() -> f64 {
     let mut s = sysinfo::System::new();
     let pid = sysinfo::get_current_pid().unwrap();
     s.refresh_processes(sysinfo::ProcessesToUpdate::Some(&[pid]), true);
-    s.process(pid).map(|p| p.memory() as f64 / 1048576.0).unwrap_or(0.0)
+    s.process(pid)
+        .map(|p| p.memory() as f64 / 1048576.0)
+        .unwrap_or(0.0)
 }
 fn main() -> anyhow::Result<()> {
     let dir = memecam::detect::models_dir();

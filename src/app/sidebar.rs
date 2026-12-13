@@ -590,6 +590,12 @@ impl MemeCamApp {
                     .changed();
                 rebuild = ui.button(t.rebuild_cache).clicked();
                 ui.separator();
+                if cfg!(any(windows, target_os = "macos")) {
+                    changed |= ui
+                        .checkbox(&mut self.config.global_hotkeys, t.global_hotkeys)
+                        .changed();
+                }
+                ui.separator();
                 restore = ui.button(t.restore_defaults).clicked();
                 export = ui.button(t.export_lib).clicked();
                 import = ui.button(t.import_lib).clicked();

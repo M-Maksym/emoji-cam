@@ -34,6 +34,8 @@ pub struct Config {
     pub mirror_output: bool,
     /// UI only: preview fills the window.
     pub big_preview: bool,
+    /// Meme hotkeys with modifiers also work when another app has focus.
+    pub global_hotkeys: bool,
     pub detection: DetectionConfig,
     pub overlay: OverlayConfig,
     pub library: LibraryConfig,
@@ -48,6 +50,7 @@ impl Default for Config {
             output_fps: 30,
             mirror_output: false,
             big_preview: false,
+            global_hotkeys: true,
             detection: DetectionConfig::default(),
             overlay: OverlayConfig::default(),
             library: LibraryConfig::default(),

@@ -1,4 +1,4 @@
-; Inno Setup script for MemeCam (Windows x64).
+﻿; Inno Setup script for MemeCam (Windows x64).
 ; Built by scripts/package_windows.ps1, which stages files in dist\MemeCam\ first:
 ;   ISCC /DAppVersion=0.1.0 /DSourceDir=..\dist\MemeCam installer\memecam.iss
 

@@ -174,6 +174,9 @@ pub struct Strings {
     pub file_filter_media: &'static str,
     pub file_filter_bundle: &'static str,
     pub second_instance: &'static str,
+    pub tray_show: &'static str,
+    pub tray_quit: &'static str,
+    pub global_hotkeys: &'static str,
 }
 
 pub static UK: Strings = Strings {
@@ -337,6 +340,9 @@ pub static UK: Strings = Strings {
     file_filter_media: "Меми",
     file_filter_bundle: "Бібліотека MemeCam",
     second_instance: "MemeCam уже запущено",
+    tray_show: "Показати MemeCam",
+    tray_quit: "Вийти",
+    global_hotkeys: "Гарячі клавіші мемів (з Ctrl/Alt/Shift) працюють і поза вікном",
 };
 
 pub fn tr() -> &'static Strings {
@@ -361,6 +367,7 @@ pub fn gesture_name(g: Gesture) -> &'static str {
         Gesture::OpenPalm => "долоня",
         Gesture::Fist => "кулак",
         Gesture::Ok => "OK",
+        Gesture::Heart => "серце (дві руки)",
     }
 }
 

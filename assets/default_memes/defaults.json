@@ -85,6 +85,16 @@
       ]
     },
     {
+      "file": "heart.png",
+      "name": "Серце",
+      "triggers": [
+        {
+          "type": "gesture",
+          "gesture": "heart"
+        }
+      ]
+    },
+    {
       "file": "brb.png",
       "name": "Зараз повернусь",
       "triggers": [

@@ -63,14 +63,22 @@ fn detectors_on_test_photos() {
     // 2_thumbs_up.jpg: thumbs up gesture (raw, per frame).
     src.read(&mut frame).unwrap();
     let st = det.process(&frame, &cfg, None);
-    let st = if st.gesture_raw.is_none() { det.process(&frame, &cfg, None) } else { st };
+    let st = if st.gesture_raw.is_none() {
+        det.process(&frame, &cfg, None)
+    } else {
+        st
+    };
     assert_eq!(st.gesture_raw, Some(Gesture::ThumbsUp));
-    assert!(st.hand_landmarks.as_ref().map(|l| l.len()) == Some(21));
+    assert_eq!(st.hand_landmarks.first().map(|l| l.len()), Some(21));
 }
 
 fn build_meme(paths: &LibraryPaths, file: &str, triggers: Vec<Trigger>) -> Meme {
     let src = root().join("assets/default_memes").join(file);
-    let template = Meme { name: file.into(), triggers, ..Default::default() };
+    let template = Meme {
+        name: file.into(),
+        triggers,
+        ..Default::default()
+    };
     import::add_file(
         &src,
         Some(template),
@@ -119,31 +127,51 @@ fn full_pipeline_detects_and_overlays_meme() {
     let tmp = tempfile::tempdir().unwrap();
     let paths = LibraryPaths::new(&tmp.path().join("memes"));
     paths.ensure().unwrap();
-    let happy = build_meme(&paths, "happy.png", vec![Trigger::Emotion { emotion: Emotion::Happy, min_confidence: 0.5 }]);
-    let lib = LibrarySnapshot { memes: vec![happy.clone()], unavailable: Default::default(), cache_dir: paths.cache.clone(), revision: 1 };
+    let happy = build_meme(
+        &paths,
+        "happy.png",
+        vec![Trigger::Emotion {
+            emotion: Emotion::Happy,
+            min_confidence: 0.5,
+        }],
+    );
+    let lib = LibrarySnapshot {
+        memes: vec![happy.clone()],
+        unavailable: Default::default(),
+        cache_dir: paths.cache.clone(),
+        revision: 1,
+    };
 
     // Only the smiling photo as "camera".
     let cam_dir = tmp.path().join("cam");
     std::fs::create_dir_all(&cam_dir).unwrap();
     std::fs::copy(faces_dir().join("1_smile.jpg"), cam_dir.join("a.jpg")).unwrap();
 
-    let mut cfg = Config::default();
-    cfg.output_width = 640;
-    cfg.output_height = 360;
+    let mut cfg = Config {
+        output_width: 640,
+        output_height: 360,
+        ..Default::default()
+    };
     cfg.detection.gestures_enabled = false;
     cfg.overlay.fade_ms = 0;
-    std::env::set_var("MEMECAM_ASSETS_DIR", root().join("assets"));
     let shared = Shared::new(cfg.clone(), lib, root().join("assets"));
     let mut pipeline = Pipeline::start(shared.clone(), InputSource::File(cam_dir.clone())).unwrap();
 
     // Detection state changes from "nothing" to happy.
     assert!(
-        wait_for(Duration::from_secs(20), || matches!(shared.detection.load().emotion, Some((Emotion::Happy, _)))),
+        wait_for(Duration::from_secs(20), || matches!(
+            shared.detection.load().emotion,
+            Some((Emotion::Happy, _))
+        )),
         "emotion never became happy: {:?}",
         shared.detection.load()
     );
     // The selector puts the happy meme on air.
-    assert!(wait_for(Duration::from_secs(5), || shared.on_air.lock().meme == Some(happy.id)), "meme not on air");
+    assert!(
+        wait_for(Duration::from_secs(5), || shared.on_air.lock().meme
+            == Some(happy.id)),
+        "meme not on air"
+    );
 
     // The composited preview differs from the bare camera image in the meme corner.
     let mut composed = None;
@@ -161,7 +189,22 @@ fn full_pipeline_detects_and_overlays_meme() {
     src.read(&mut cam).unwrap();
     let mut bare = RgbFrame::new(640, 360);
     let crop = memecam::imgops::cover_crop(cam.width, cam.height, 640, 360);
-    memecam::imgops::resize(&mut Resizer::new(), &cam.data, cam.width, cam.height, &mut bare.data, 640, 360, 3, Some(crop), true).unwrap();
+    memecam::imgops::resize(
+        &mut Resizer::new(),
+        &cam.data,
+        cam.width,
+        cam.height,
+        &mut bare.data,
+        640,
+        360,
+        3,
+        Some(crop),
+        true,
+    )
+    .unwrap();
     let diff = corner_diff(&out, &bare);
-    assert!(diff > 30.0, "meme corner looks unchanged (mean diff {diff:.1})");
+    assert!(
+        diff > 30.0,
+        "meme corner looks unchanged (mean diff {diff:.1})"
+    );
 }

@@ -1,0 +1,92 @@
+name: build
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  macos:
+    name: macOS arm64
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
+        with:
+          path: |
+            assets/models/palm_detection_mediapipe_2023feb.onnx
+            assets/models/handpose_estimation_mediapipe_2023feb.onnx
+          key: models-${{ hashFiles('scripts/fetch_models.sh') }}
+      - run: ./scripts/fetch_models.sh
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test --release
+      - run: ./scripts/bundle_macos.sh
+      - run: cd dist && ditto -c -k --keepParent MemeCam.app MemeCam-macos-arm64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MemeCam-macos-arm64
+          path: dist/MemeCam-macos-arm64.zip
+
+  windows:
+    name: Windows x64
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
+        with:
+          path: |
+            assets/models/palm_detection_mediapipe_2023feb.onnx
+            assets/models/handpose_estimation_mediapipe_2023feb.onnx
+          key: models-${{ hashFiles('scripts/fetch_models.ps1') }}
+      - name: Fetch models
+        shell: pwsh
+        run: ./scripts/fetch_models.ps1
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test --release
+      - name: Build release (includes softcam memecam_cam.dll via CMake)
+        run: cargo build --release
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: Package
+        shell: pwsh
+        run: |
+          $version = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}".TrimStart("v") } else { "0.1.0" }
+          ./scripts/package_windows.ps1 -Version $version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MemeCam-windows-x64
+          path: |
+            dist/MemeCam-Setup-x64.exe
+            dist/MemeCam-portable-x64.zip
+
+  release:
+    name: GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [macos, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/MemeCam-windows-x64/MemeCam-Setup-x64.exe
+            artifacts/MemeCam-windows-x64/MemeCam-portable-x64.zip
+            artifacts/MemeCam-macos-arm64/MemeCam-macos-arm64.zip

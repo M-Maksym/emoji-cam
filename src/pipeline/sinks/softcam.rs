@@ -75,7 +75,13 @@ impl VideoSink for SoftcamSink {
         if frame.width != self.width || frame.height != self.height {
             return;
         }
-        for (s, d) in frame.data.as_chunks::<3>().0.iter().zip(self.bgr.as_chunks_mut::<3>().0.iter_mut()) {
+        for (s, d) in frame
+            .data
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .zip(self.bgr.as_chunks_mut::<3>().0.iter_mut())
+        {
             d[0] = s[2];
             d[1] = s[1];
             d[2] = s[0];

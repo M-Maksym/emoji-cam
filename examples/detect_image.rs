@@ -28,7 +28,7 @@ fn main() -> anyhow::Result<()> {
             "  emotion: {:?}  gesture raw: {:?}  gesture: {:?}",
             st.emotion, st.gesture_raw, st.gesture
         );
-        if let Some(lm) = &st.hand_landmarks {
+        for lm in &st.hand_landmarks {
             println!(
                 "  hand wrist {:?} thumb tip {:?} index tip {:?}",
                 lm[0], lm[4], lm[8]

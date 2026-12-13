@@ -252,10 +252,13 @@ impl HandLandmarker {
 }
 
 /// Palm detection + landmark tracking state machine.
+/// Up to this many hands are tracked (two are needed for the "heart" gesture).
+pub const MAX_HANDS: usize = 2;
+
 pub struct HandTracker {
     pub palm: PalmDetector,
     pub landmarker: HandLandmarker,
-    roi: Option<Roi>,
+    rois: Vec<Roi>,
     runs_since_palm: u32,
 }
 
@@ -264,47 +267,72 @@ impl HandTracker {
         Ok(Self {
             palm: PalmDetector::load(models_dir)?,
             landmarker: HandLandmarker::load(models_dir)?,
-            roi: None,
+            rois: Vec::new(),
             runs_since_palm: 0,
         })
     }
 
     pub fn reset(&mut self) {
-        self.roi = None;
+        self.rois.clear();
     }
 
     /// `analysis` is a downscaled copy of `full`; palm detection runs on the
-    /// small frame (only when needed), landmarks on the full-resolution one.
-    /// `redetect_every`: force palm detection after this many runs (~1 s).
+    /// small frame only when no hand is tracked or every `redetect_every` runs
+    /// (~1 s, also picks up a second hand); landmarks run on the full frame
+    /// for each tracked hand.
     pub fn process(
         &mut self,
         analysis: &RgbFrame,
         full: &RgbFrame,
         redetect_every: u32,
-    ) -> anyhow::Result<Option<HandResult>> {
-        let need_palm = self.roi.is_none() || self.runs_since_palm >= redetect_every;
+    ) -> anyhow::Result<Vec<HandResult>> {
+        let need_palm = self.rois.is_empty() || self.runs_since_palm >= redetect_every;
         if need_palm {
             self.runs_since_palm = 0;
             let palms = self.palm.detect(analysis)?;
             let s = full.width as f32 / analysis.width.max(1) as f32;
-            self.roi = palms.first().map(|p| {
-                let mut r = roi_from_palm(p);
-                r.center = [r.center[0] * s, r.center[1] * s];
-                r.size *= s;
-                r
-            });
+            let mut rois: Vec<Roi> = palms
+                .iter()
+                .map(|p| {
+                    let mut r = roi_from_palm(p);
+                    r.center = [r.center[0] * s, r.center[1] * s];
+                    r.size *= s;
+                    r
+                })
+                .collect();
+            // Keep already-tracked hands that palm detection missed this time.
+            for t in &self.rois {
+                if !rois.iter().any(|r| same_hand(r, t)) {
+                    rois.push(*t);
+                }
+            }
+            rois.truncate(MAX_HANDS);
+            self.rois = rois;
         } else {
             self.runs_since_palm += 1;
         }
-        let Some(roi) = self.roi else { return Ok(None) };
-        let res = self.landmarker.run(full, roi)?;
-        if res.presence < 0.5 {
-            self.roi = None;
-            return Ok(None);
+        let mut results = Vec::new();
+        let mut next = Vec::new();
+        for roi in std::mem::take(&mut self.rois) {
+            let res = self.landmarker.run(full, roi)?;
+            if res.presence < 0.5 {
+                continue;
+            }
+            let r = roi_from_landmarks(&res.landmarks);
+            if next.iter().any(|n| same_hand(n, &r)) {
+                continue; // two ROIs converged on the same hand
+            }
+            next.push(r);
+            results.push(res);
         }
-        self.roi = Some(roi_from_landmarks(&res.landmarks));
-        Ok(Some(res))
+        self.rois = next;
+        Ok(results)
     }
+}
+
+fn same_hand(a: &Roi, b: &Roi) -> bool {
+    let d = ((a.center[0] - b.center[0]).powi(2) + (a.center[1] - b.center[1]).powi(2)).sqrt();
+    d < a.size.min(b.size) * 0.35
 }
 
 #[cfg(test)]
