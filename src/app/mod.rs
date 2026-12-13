@@ -277,7 +277,10 @@ impl MemeCamApp {
             return;
         }
         let cat = self.air_category();
-        match self.shared.on_air.lock().meme {
+        // Copy the value out first: a guard in the `match` scrutinee would stay locked
+        // for the whole match, and `pipeline.set_manual` locks `on_air` again (deadlock).
+        let on_air = self.shared.on_air.lock().meme;
+        match on_air {
             Some(id) => {
                 self.manual_cat = cat;
                 self.pipeline.set_manual(ManualChoice::Meme(id));
@@ -1033,6 +1036,10 @@ impl MemeCamApp {
         if view.contains("library") && self.view != View::Library {
             self.view = View::Library;
             self.lib_ui.selected = self.library.memes.first().map(|m| m.id);
+        }
+        if view.contains("manual") && first && self.manual() == ManualChoice::Auto {
+            // Regression check for the Auto → Manual deadlock.
+            self.set_manual_mode();
         }
         if view.contains("settings") {
             self.config.ui.settings_tab = true;
