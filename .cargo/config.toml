@@ -1,6 +1,9 @@
 [target.x86_64-pc-windows-msvc]
-# Static CRT (no VC++ redistributable) and a baseline CPU that old Intel laptops support.
-rustflags = ["-C", "target-feature=+crt-static", "-C", "target-cpu=x86-64-v2"]
+# Baseline CPU that old Intel laptops support (no AVX2 requirement).
+# NOTE: no `+crt-static` — ONNX Runtime's prebuilt static library is compiled
+# against the dynamic CRT (/MD); mixing CRTs fails to link. The VC++ runtime
+# DLLs are shipped app-locally next to MemeCam.exe instead (see DECISIONS.md).
+rustflags = ["-C", "target-cpu=x86-64-v2"]
 
 [env]
 # macOS 14+ (Apple Silicon) is the development target; ONNX Runtime's prebuilt

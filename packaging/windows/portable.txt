@@ -1,0 +1,1 @@
+If this file exists next to MemeCam.exe, settings and memes are stored in the "data" folder beside it (portable mode).

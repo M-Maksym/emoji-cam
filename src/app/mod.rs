@@ -901,7 +901,7 @@ impl MemeCamApp {
             let done = shot.done.clone();
             let ctx2 = ctx.clone();
             let cb = egui::ScreenshotCallback::new(move |img| {
-                let [w, h] = img.size();
+                let [w, h] = img.resolution();
                 let rgba: Vec<u8> = img.pixels().iter().flat_map(|c| c.to_array()).collect();
                 if let Some(buf) = image::RgbaImage::from_raw(w as u32, h as u32, rgba) {
                     match buf.save(&path) {

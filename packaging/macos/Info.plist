@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>MemeCam</string>
+  <key>CFBundleDisplayName</key><string>MemeCam</string>
+  <key>CFBundleIdentifier</key><string>app.memecam.dev</string>
+  <key>CFBundleVersion</key><string>0.1.0</string>
+  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleExecutable</key><string>memecam</string>
+  <key>CFBundleIconFile</key><string>MemeCam</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSCameraUsageDescription</key>
+  <string>MemeCam розпізнає емоції та жести з камери локально й накладає меми. Кадри нікуди не надсилаються.</string>
+</dict>
+</plist>
