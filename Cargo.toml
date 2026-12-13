@@ -40,6 +40,7 @@ anyhow = "1"
 thiserror = "2"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 single-instance = "0.3"
+sys-locale = "0.3"
 sysinfo = { version = "0.37", default-features = false, features = ["system"] }
 
 [target.'cfg(any(windows, target_os = "macos"))'.dependencies]

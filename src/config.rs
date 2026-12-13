@@ -39,6 +39,7 @@ pub struct Config {
     pub detection: DetectionConfig,
     pub overlay: OverlayConfig,
     pub library: LibraryConfig,
+    pub ui: UiConfig,
 }
 
 impl Default for Config {
@@ -54,6 +55,7 @@ impl Default for Config {
             detection: DetectionConfig::default(),
             overlay: OverlayConfig::default(),
             library: LibraryConfig::default(),
+            ui: UiConfig::default(),
         }
     }
 }
@@ -81,7 +83,7 @@ impl Default for DetectionConfig {
             gestures_enabled: true,
             rate_hz: 8,
             analysis_width: 320,
-            min_confidence: 0.5,
+            min_confidence: 0.7,
             switch_margin: 0.15,
             smoothing_window: 5,
             min_display_ms: 1500,
@@ -114,6 +116,24 @@ impl Default for OverlayConfig {
             show_on_neutral: false,
         }
     }
+}
+
+/// UI state persisted between runs (redesign).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct UiConfig {
+    /// "uk" / "en"; None = system language.
+    pub lang: Option<String>,
+    pub show_emotion_on_video: bool,
+    pub show_frames: bool,
+    pub settings_tab: bool,
+    pub emotions_collapsed: bool,
+    pub gestures_collapsed: bool,
+    pub other_collapsed: bool,
+    pub mini_expanded: bool,
+    pub mini_pos: Option<[f32; 2]>,
+    /// Primary meme per category id ("joy", "up", …).
+    pub primary: std::collections::BTreeMap<String, uuid::Uuid>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -224,6 +244,7 @@ mod tests {
         assert!(!c.mirror_output);
         assert_eq!(c.detection.rate_hz, 8);
         assert_eq!(c.detection.min_display_ms, 1500);
+        assert!(!c.ui.show_emotion_on_video);
         assert_eq!(c.overlay.corner, Corner::BottomRight);
         assert!(!c.overlay.show_on_neutral);
         assert_eq!(c.library.max_import_mb, 200);

@@ -122,7 +122,7 @@ MEMES = [
 
 ANIMATED = [
     ("surprised.gif", "Здивування", "😮", "ЩО?!", ((250, 230, 80), (240, 150, 40)), {"type": "emotion", "emotion": "surprised", "min_confidence": 0.5}, "pulse"),
-    ("open_palm.gif", "Привіт", "🖐", "ПРИВІТ!", ((255, 170, 190), (220, 80, 130)), {"type": "gesture", "gesture": "open_palm"}, "wave"),
+    ("open_palm.gif", "Привіт", "✋", "ПРИВІТ!", ((255, 170, 190), (220, 80, 130)), {"type": "gesture", "gesture": "open_palm"}, "wave"),
 ]
 
 

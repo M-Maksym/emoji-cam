@@ -16,6 +16,7 @@ use crate::memes::model::Meme;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TrayAction {
     Show,
+    Mini,
     NoMeme,
     Auto,
     Quit,
@@ -25,6 +26,7 @@ pub struct Tray {
     _icon: TrayIcon,
     rx: Receiver<MenuEvent>,
     show: MenuId,
+    mini: MenuId,
     no_meme: MenuId,
     auto: MenuId,
     quit: MenuId,
@@ -41,12 +43,14 @@ impl Tray {
         }));
         let t = crate::i18n::tr();
         let show = MenuItem::new(t.tray_show, true, None);
+        let mini = MenuItem::new(t.tray_mini, true, None);
         let no_meme = MenuItem::new(t.no_meme, true, None);
         let auto = MenuItem::new(t.mode_auto, true, None);
         let quit = MenuItem::new(t.tray_quit, true, None);
         let menu = Menu::new();
         menu.append_items(&[
             &show,
+            &mini,
             &PredefinedMenuItem::separator(),
             &no_meme,
             &auto,
@@ -65,6 +69,7 @@ impl Tray {
             _icon: tray,
             rx,
             show: show.id().clone(),
+            mini: mini.id().clone(),
             no_meme: no_meme.id().clone(),
             auto: auto.id().clone(),
             quit: quit.id().clone(),
@@ -77,6 +82,8 @@ impl Tray {
             .filter_map(|e| {
                 if e.id == self.show {
                     Some(TrayAction::Show)
+                } else if e.id == self.mini {
+                    Some(TrayAction::Mini)
                 } else if e.id == self.no_meme {
                     Some(TrayAction::NoMeme)
                 } else if e.id == self.auto {

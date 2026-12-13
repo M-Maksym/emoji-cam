@@ -50,6 +50,7 @@ pub fn run_overlay_bench() -> anyhow::Result<()> {
         unavailable: Default::default(),
         cache_dir: paths.cache.clone(),
         revision: 1,
+        preferred: Default::default(),
     };
 
     // Synthetic 1280×720 camera frame with some texture.
@@ -84,6 +85,7 @@ pub fn run_overlay_bench() -> anyhow::Result<()> {
             unavailable: &lib.unavailable,
             min_display_ms: cfg.detection.min_display_ms,
             show_on_neutral: false,
+            preferred: &lib.preferred,
         });
         t_select += t.elapsed();
         let frame = PooledFrame::unpooled(cam.clone(), i as u64 + 1);

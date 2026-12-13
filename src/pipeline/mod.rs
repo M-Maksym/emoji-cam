@@ -653,6 +653,7 @@ fn compositor_loop(shared: Arc<Shared>, rx: Receiver<SelectorCmd>) {
             unavailable: &lib.unavailable,
             min_display_ms: cfg.detection.min_display_ms,
             show_on_neutral: cfg.overlay.show_on_neutral,
+            preferred: &lib.preferred,
         });
         {
             let mut oa = shared.on_air.lock();

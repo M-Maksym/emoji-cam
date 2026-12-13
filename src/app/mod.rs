@@ -1,31 +1,36 @@
 //! egui application: preview on the left, sidebar on the right, meme library
 //! as a full panel in place of the preview.
 
+mod categories;
 #[cfg(any(windows, target_os = "macos"))]
 mod desktop;
 mod library;
+mod main_view;
+mod mini;
 mod sidebar;
 mod textures;
+mod theme;
+mod upload;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use egui::{Color32, Key, Modifiers, Rect, Stroke, TextureHandle, TextureOptions, Vec2};
+use egui::{Color32, Key, Modifiers, TextureHandle, TextureOptions};
 use parking_lot::RwLock;
 use uuid::Uuid;
 
 use crate::config::{Config, LibraryConfig};
-use crate::detect::Emotion;
 use crate::i18n::tr;
 use crate::memes::import::{ImportEvent, Importer};
-use crate::memes::model::{Meme, Trigger};
+use crate::memes::model::Meme;
 use crate::memes::{bundle, MemeLibrary};
 use crate::pipeline::capture::CameraDevice;
 use crate::pipeline::{InputSource, Pipeline, Shared};
 use crate::platform::{self, VirtualCamStatus};
 use crate::selector::ManualChoice;
+use categories::Category;
 use textures::{EditorPreview, ThumbCache};
 
 pub struct AppInit {
@@ -90,7 +95,13 @@ pub struct MemeCamApp {
     view: View,
     lib_ui: library::LibraryUi,
     editor_preview: EditorPreview,
-    show_debug: bool,
+    /// Emotion/gesture picked in manual mode (for highlighting).
+    manual_cat: Option<Category>,
+    mini_mode: bool,
+    mini: mini::MiniState,
+    upload: Option<upload::UploadState>,
+    /// Import job → category whose primary meme it becomes.
+    pending_primary: HashMap<u64, Category>,
     activation_file: PathBuf,
     last_activation_check: Instant,
     pending_bundle: Option<PathBuf>,
@@ -111,6 +122,14 @@ impl MemeCamApp {
             input,
             activation_file,
         } = init;
+        theme::install(&cc.egui_ctx);
+        let lang = config
+            .ui
+            .lang
+            .as_deref()
+            .map(crate::i18n::Lang::from_code)
+            .unwrap_or_else(crate::i18n::Lang::system);
+        crate::i18n::set_lang(lang);
         let lib_cfg = Arc::new(RwLock::new(config.library.clone()));
         let rebuild = library.verify(&config.library);
         let shared = Shared::new(config.clone(), library.snapshot(), platform::assets_dir());
@@ -160,7 +179,11 @@ impl MemeCamApp {
             view: View::Main,
             lib_ui: library::LibraryUi::default(),
             editor_preview: EditorPreview::default(),
-            show_debug: false,
+            manual_cat: None,
+            mini_mode: false,
+            mini: mini::MiniState::default(),
+            upload: None,
+            pending_primary: HashMap::new(),
             activation_file,
             last_activation_check: Instant::now(),
             pending_bundle: None,
@@ -187,7 +210,95 @@ impl MemeCamApp {
     // State plumbing
 
     fn publish_library(&mut self) {
-        self.shared.library.store(Arc::new(self.library.snapshot()));
+        let mut snap = self.library.snapshot();
+        snap.preferred = categories::ALL
+            .iter()
+            .filter_map(|c| self.primary_of(*c))
+            .collect();
+        self.shared.library.store(Arc::new(snap));
+    }
+
+    // ------------------------------------------------------------------
+    // Emotions/gestures ("categories") and their primary memes
+
+    fn memes_of(&self, c: Category) -> Vec<&Meme> {
+        self.library
+            .memes
+            .iter()
+            .filter(|m| m.triggers.iter().any(|t| c.matches(t)))
+            .collect()
+    }
+
+    /// The meme shown for a category: the one chosen in the UI, else the first enabled one.
+    fn primary_of(&self, c: Category) -> Option<uuid::Uuid> {
+        let list = self.memes_of(c);
+        self.config
+            .ui
+            .primary
+            .get(c.id())
+            .filter(|id| list.iter().any(|m| m.id == **id))
+            .copied()
+            .or_else(|| {
+                list.iter()
+                    .find(|m| m.enabled)
+                    .or(list.first())
+                    .map(|m| m.id)
+            })
+    }
+
+    fn set_primary(&mut self, c: Category, id: uuid::Uuid) {
+        self.config.ui.primary.insert(c.id().to_owned(), id);
+        self.config_changed();
+        self.publish_library();
+    }
+
+    /// Manual mode + this emotion's meme on air (or nothing if it has none).
+    fn pick_category(&mut self, c: Category) {
+        self.manual_cat = Some(c);
+        match self.primary_of(c) {
+            Some(id) => self.set_manual(ManualChoice::Meme(id)),
+            None => self.set_manual(ManualChoice::NoMeme),
+        }
+    }
+
+    fn set_auto(&mut self) {
+        self.manual_cat = None;
+        self.set_manual(ManualChoice::Auto);
+    }
+
+    fn set_no_meme(&mut self) {
+        self.manual_cat = None;
+        self.set_manual(ManualChoice::NoMeme);
+    }
+
+    /// Switch to manual keeping whatever is on air now.
+    fn set_manual_mode(&mut self) {
+        if self.manual() != ManualChoice::Auto {
+            return;
+        }
+        let cat = self.air_category();
+        match self.shared.on_air.lock().meme {
+            Some(id) => {
+                self.manual_cat = cat;
+                self.pipeline.set_manual(ManualChoice::Meme(id));
+            }
+            None => self.pipeline.set_manual(ManualChoice::NoMeme),
+        }
+    }
+
+    /// Category of the meme on air (manual pick, else what is detected, else its first one).
+    fn air_category(&self) -> Option<Category> {
+        let id = self.shared.on_air.lock().meme?;
+        let m = self.library.get(id)?;
+        let cats = categories::of_meme(m);
+        if let Some(c) = self.manual_cat.filter(|c| cats.contains(c)) {
+            return Some(c);
+        }
+        let det = self.shared.detection.load_full();
+        if let Some((d, _)) = categories::detected(&det).filter(|(d, _)| cats.contains(d)) {
+            return Some(d);
+        }
+        cats.first().copied()
     }
 
     fn config_changed(&mut self) {
@@ -463,6 +574,10 @@ impl MemeCamApp {
                         _ => *meme,
                     };
                     self.library.upsert(merged);
+                    if let Some(c) = self.pending_primary.remove(&job) {
+                        self.config.ui.primary.insert(c.id().to_owned(), id);
+                        self.config_changed();
+                    }
                     self.thumbs.forget(id);
                     self.editor_preview.invalidate(id);
                     if new {
@@ -538,7 +653,7 @@ impl MemeCamApp {
     // Hotkeys
 
     fn handle_hotkeys(&mut self, ctx: &egui::Context) {
-        if ctx.egui_wants_keyboard_input() || self.lib_ui.capturing_hotkey {
+        if self.lib_ui.capturing_hotkey {
             return;
         }
         let events: Vec<(Key, Modifiers)> = ctx.input(|i| {
@@ -556,7 +671,28 @@ impl MemeCamApp {
                 })
                 .collect()
         });
+        let typing = ctx.egui_wants_keyboard_input();
         for (key, mods) in events {
+            // ⌘M / Ctrl+M: mini menu.
+            if key == Key::M && mods.command && !mods.shift && !mods.alt {
+                if self.mini_mode {
+                    self.exit_mini(ctx);
+                } else {
+                    self.enter_mini();
+                }
+                continue;
+            }
+            if key == Key::Escape {
+                if self.upload.is_some() {
+                    self.upload = None;
+                } else if self.view == View::Library {
+                    self.view = View::Main;
+                }
+                continue;
+            }
+            if typing || self.upload.is_some() {
+                continue;
+            }
             let combo = hotkey_string(key, mods);
             if let Some(m) = self.library.memes.iter().find(|m| {
                 m.hotkey
@@ -565,35 +701,35 @@ impl MemeCamApp {
                     .unwrap_or(false)
             }) {
                 let id = m.id;
+                self.manual_cat = None;
                 self.set_manual(ManualChoice::Meme(id));
                 continue;
             }
             if mods.any() {
                 continue;
             }
-            let emotion = match key {
-                Key::Num1 => Some(Emotion::Happy),
-                Key::Num2 => Some(Emotion::Sad),
-                Key::Num3 => Some(Emotion::Angry),
-                Key::Num4 => Some(Emotion::Surprised),
-                Key::Num5 => Some(Emotion::Neutral),
+            let digit = match key {
+                Key::Num0 => Some(0),
+                Key::Num1 => Some(1),
+                Key::Num2 => Some(2),
+                Key::Num3 => Some(3),
+                Key::Num4 => Some(4),
+                Key::Num5 => Some(5),
+                Key::Num6 => Some(6),
+                Key::Num7 => Some(7),
+                Key::Num8 => Some(8),
                 _ => None,
             };
-            if let Some(e) = emotion {
-                let found = self.library.memes.iter().find(|m| {
-                    m.enabled
-                        && m.triggers
-                            .iter()
-                            .any(|t| matches!(t, Trigger::Emotion { emotion, .. } if *emotion == e))
-                });
-                if let Some(m) = found {
-                    let id = m.id;
-                    self.set_manual(ManualChoice::Meme(id));
+            match (digit, key) {
+                (Some(0), _) => self.set_no_meme(),
+                (Some(n), _) => {
+                    if let Some(c) = Category::from_key(n) {
+                        self.pick_category(c);
+                    }
                 }
-            } else if key == Key::Num0 {
-                self.set_manual(ManualChoice::NoMeme);
-            } else if key == Key::A {
-                self.set_manual(ManualChoice::Auto);
+                (None, Key::A) => self.set_auto(),
+                (None, Key::M) => self.set_manual_mode(),
+                _ => {}
             }
         }
     }
@@ -621,126 +757,6 @@ impl MemeCamApp {
                         Some(ctx.load_texture("preview", img, TextureOptions::LINEAR))
                 }
             }
-        }
-    }
-
-    fn preview_panel(&mut self, ui: &mut egui::Ui) {
-        let avail = ui.available_size();
-        let Some(tex) = &self.preview_tex else {
-            ui.centered_and_justified(|ui| ui.spinner());
-            return;
-        };
-        let [w, h] = self.preview_size;
-        let aspect = w.max(1) as f32 / h.max(1) as f32;
-        let max = if self.config.big_preview {
-            avail
-        } else {
-            avail.min(Vec2::new(w as f32, h as f32))
-        };
-        let mut size = Vec2::new(max.x, max.x / aspect);
-        if size.y > max.y {
-            size = Vec2::new(max.y * aspect, max.y);
-        }
-        ui.vertical_centered(|ui| {
-            let resp = ui.add(egui::Image::new(tex).fit_to_exact_size(size));
-            if self.show_debug {
-                self.draw_debug(ui, resp.rect);
-            }
-        });
-    }
-
-    /// Face box and hand landmarks over the preview (mapped through the cover crop).
-    fn draw_debug(&self, ui: &egui::Ui, rect: Rect) {
-        let det = self.shared.detection.load_full();
-        let Some(cam) = self.shared.latest.load_full() else {
-            return;
-        };
-        let (cw, ch) = (cam.frame.width, cam.frame.height);
-        let (ow, oh) = (self.config.output_width, self.config.output_height);
-        let (cx, cy, crw, crh) = crate::imgops::cover_crop(cw, ch, ow, oh);
-        let mirror = self.config.mirror_output;
-        let map = |x: f32, y: f32| -> egui::Pos2 {
-            let mut u = (x - cx as f32) / crw as f32;
-            let v = (y - cy as f32) / crh as f32;
-            if mirror {
-                u = 1.0 - u;
-            }
-            egui::pos2(
-                rect.left() + u * rect.width(),
-                rect.top() + v * rect.height(),
-            )
-        };
-        let painter = ui.painter_at(rect);
-        if let Some(f) = det.face {
-            let a = map(f.x, f.y);
-            let b = map(f.x + f.w, f.y + f.h);
-            painter.rect_stroke(
-                Rect::from_two_pos(a, b),
-                4.0,
-                Stroke::new(2.0, Color32::LIGHT_GREEN),
-                egui::StrokeKind::Outside,
-            );
-            if let Some((e, c)) = det.emotion {
-                painter.text(
-                    Rect::from_two_pos(a, b).left_top(),
-                    egui::Align2::LEFT_BOTTOM,
-                    format!("{} {:.0}%", e.icon(), c * 100.0),
-                    egui::FontId::proportional(18.0),
-                    Color32::LIGHT_GREEN,
-                );
-            }
-        }
-        for lm in &det.hand_landmarks {
-            const BONES: [(usize, usize); 20] = [
-                (0, 1),
-                (1, 2),
-                (2, 3),
-                (3, 4),
-                (0, 5),
-                (5, 6),
-                (6, 7),
-                (7, 8),
-                (5, 9),
-                (9, 10),
-                (10, 11),
-                (11, 12),
-                (9, 13),
-                (13, 14),
-                (14, 15),
-                (15, 16),
-                (13, 17),
-                (17, 18),
-                (18, 19),
-                (19, 20),
-            ];
-            for (a, b) in BONES {
-                if let (Some(pa), Some(pb)) = (lm.get(a), lm.get(b)) {
-                    painter.line_segment(
-                        [map(pa[0], pa[1]), map(pb[0], pb[1])],
-                        Stroke::new(2.0, Color32::from_rgb(255, 200, 0)),
-                    );
-                }
-            }
-            if let (Some(g), Some(p)) = (det.gesture_raw, lm.first()) {
-                painter.text(
-                    map(p[0], p[1]),
-                    egui::Align2::CENTER_TOP,
-                    g.icon(),
-                    egui::FontId::proportional(28.0),
-                    Color32::YELLOW,
-                );
-            }
-        }
-    }
-
-    fn toasts_ui(&mut self, ui: &mut egui::Ui) {
-        for t in self.toasts.iter().rev().take(4) {
-            let color = if t.level == Level::Error {
-                Color32::from_rgb(255, 120, 110)
-            } else {
-                Color32::from_rgb(150, 220, 150)
-            };
-            ui.colored_label(color, &t.text);
         }
     }
 
@@ -805,12 +821,17 @@ impl MemeCamApp {
             for a in actions {
                 match a {
                     desktop::TrayAction::Show => {
-                        ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
-                        ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
-                        ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+                        if self.mini_mode {
+                            self.exit_mini(ctx);
+                        } else {
+                            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+                            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+                            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+                        }
                     }
-                    desktop::TrayAction::NoMeme => self.set_manual(ManualChoice::NoMeme),
-                    desktop::TrayAction::Auto => self.set_manual(ManualChoice::Auto),
+                    desktop::TrayAction::Mini => self.enter_mini(),
+                    desktop::TrayAction::NoMeme => self.set_no_meme(),
+                    desktop::TrayAction::Auto => self.set_auto(),
                     desktop::TrayAction::Quit => {
                         ctx.send_viewport_cmd(egui::ViewportCommand::Close)
                     }
@@ -819,6 +840,7 @@ impl MemeCamApp {
             if let Some(g) = &mut self.global_keys {
                 g.sync(&self.library.memes, self.config.global_hotkeys);
                 for id in g.poll() {
+                    self.manual_cat = None;
                     self.set_manual(ManualChoice::Meme(id));
                 }
             }
@@ -833,69 +855,119 @@ impl eframe::App for MemeCamApp {
         self.poll_imports();
     }
 
+    fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
+        // Transparent so the frameless mini menu can have rounded corners;
+        // the main window paints its own opaque panels.
+        [0.0, 0.0, 0.0, 0.0]
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         let minimized = ctx.input(|i| i.viewport().minimized.unwrap_or(false));
-        self.shared.preview_wanted.store(
-            !minimized && self.view == View::Main || !minimized && self.lib_ui.selected.is_some(),
-            std::sync::atomic::Ordering::Relaxed,
-        );
+        let main_visible = !minimized && !self.mini_mode;
+        self.shared
+            .preview_wanted
+            .store(main_visible, std::sync::atomic::Ordering::Relaxed);
         self.poll_imports();
         self.periodic(&ctx);
+        self.dev_screenshot(&ctx);
+
+        if self.mini_mode {
+            // Main window hidden: only the floating mini menu is drawn.
+            self.mini_window(&ctx);
+            if !self.mini_mode {
+                ctx.request_repaint();
+            }
+            return;
+        }
+        self.mini.reset_root();
         self.handle_hotkeys(&ctx);
 
-        let dropped: Vec<PathBuf> = ctx.input(|i| {
+        let mut dropped: Vec<PathBuf> = ctx.input(|i| {
             i.raw
                 .dropped_files
                 .iter()
                 .map(|f| f.path().to_path_buf())
                 .collect()
         });
+        self.upload_takes_drop(&ctx, &mut dropped);
         if !dropped.is_empty() {
             self.add_files(dropped);
         }
-        let hovering = ctx.input(|i| !i.raw.hovered_files.is_empty());
-
+        let hovering = ctx.input(|i| !i.raw.hovered_files.is_empty()) && self.upload.is_none();
         if !minimized {
             self.update_preview_texture(&ctx);
         }
 
-        egui::Panel::right("sidebar")
-            .resizable(true)
-            .default_size(340.0)
-            .min_size(300.0)
+        egui::Panel::top("titlebar")
+            .exact_size(48.0)
+            .resizable(false)
+            .show_separator_line(false)
+            .frame(
+                egui::Frame::new()
+                    .fill(theme::BG_BAR)
+                    .inner_margin(egui::Margin::symmetric(16, 0)),
+            )
             .show(ui, |ui| {
-                egui::ScrollArea::vertical()
-                    .auto_shrink([false, false])
-                    .show(ui, |ui| {
-                        self.sidebar_ui(ui);
-                    });
-            });
-        egui::CentralPanel::default_margins().show(ui, |ui| {
-            match self.view {
-                View::Main => {
-                    self.toasts_ui(ui);
-                    self.preview_panel(ui);
-                }
-                View::Library => {
-                    self.toasts_ui(ui);
-                    self.library_ui(ui);
-                }
-            }
-            if hovering {
                 let r = ui.max_rect();
-                ui.painter()
-                    .rect_filled(r, 8.0, Color32::from_black_alpha(160));
-                ui.painter().text(
-                    r.center(),
-                    egui::Align2::CENTER_CENTER,
-                    tr().drop_hint,
-                    egui::FontId::proportional(22.0),
-                    Color32::WHITE,
+                ui.painter().hline(
+                    r.x_range().expand(16.0),
+                    r.bottom() - 0.5,
+                    egui::Stroke::new(1.0, theme::white_a(0.06)),
                 );
-            }
-        });
-        self.dev_screenshot(&ctx);
+                self.titlebar(ui)
+            });
+        egui::Panel::right("sidebar")
+            .exact_size(384.0)
+            .resizable(false)
+            .show_separator_line(false)
+            .frame(egui::Frame::new().fill(theme::BG_BAR))
+            .show(ui, |ui| {
+                let r = ui.max_rect();
+                ui.painter().vline(
+                    r.left() + 0.5,
+                    r.y_range(),
+                    egui::Stroke::new(1.0, theme::white_a(0.06)),
+                );
+                self.sidebar_ui(ui)
+            });
+        egui::CentralPanel::no_frame()
+            .frame(egui::Frame::new().fill(theme::BG_WINDOW).inner_margin(16.0))
+            .show(ui, |ui| {
+                match self.view {
+                    View::Main => self.main_area(ui),
+                    View::Library => self.library_ui(ui),
+                }
+                if hovering {
+                    let r = ui.max_rect();
+                    ui.painter()
+                        .rect_filled(r, 12.0, Color32::from_black_alpha(170));
+                    ui.painter().text(
+                        r.center(),
+                        egui::Align2::CENTER_CENTER,
+                        tr().drop_hint,
+                        theme::font(18.0, theme::W::Medium),
+                        theme::TEXT,
+                    );
+                }
+            });
+        if self
+            .dev_shot
+            .as_ref()
+            .map(|s| s.view.contains("mini"))
+            .unwrap_or(false)
+        {
+            let h = mini::height(self.config.ui.mini_expanded);
+            egui::Area::new(egui::Id::unique("dev_mini_preview"))
+                .fixed_pos([40.0, 120.0])
+                .show(&ctx, |ui| {
+                    let (rect, _) =
+                        ui.allocate_exact_size(egui::vec2(mini::WIDTH, h), egui::Sense::hover());
+                    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect));
+                    self.mini_ui(&mut child, false);
+                });
+        }
+        self.upload_modal(&ctx);
         self.bundle_modal(&ctx);
         self.library_modals(&ctx);
 
@@ -924,7 +996,7 @@ struct DevScreenshot {
     delay: Duration,
     started: Instant,
     requested: bool,
-    library: bool,
+    view: String,
     done: Arc<std::sync::atomic::AtomicBool>,
 }
 
@@ -935,15 +1007,13 @@ impl DevScreenshot {
             .ok()
             .and_then(|v| v.parse().ok())
             .unwrap_or(8.0);
-        let library = std::env::var("MEMECAM_SCREENSHOT_VIEW")
-            .map(|v| v == "library")
-            .unwrap_or(false);
+        let view = std::env::var("MEMECAM_SCREENSHOT_VIEW").unwrap_or_default();
         Some(Self {
             path,
             delay: Duration::from_secs_f32(delay),
             started: Instant::now(),
             requested: false,
-            library,
+            view,
             done: Default::default(),
         })
     }
@@ -954,10 +1024,29 @@ impl MemeCamApp {
         let Some(shot) = &mut self.dev_shot else {
             return;
         };
-        if shot.library && self.view != View::Library {
+        // Views: library | settings | upload | mini | mini_open | en (English UI).
+        let view = shot.view.clone();
+        let first = shot.started.elapsed() < Duration::from_millis(300);
+        if view.contains("en") && first {
+            crate::i18n::set_lang(crate::i18n::Lang::En);
+        }
+        if view.contains("library") && self.view != View::Library {
             self.view = View::Library;
             self.lib_ui.selected = self.library.memes.first().map(|m| m.id);
         }
+        if view.contains("settings") {
+            self.config.ui.settings_tab = true;
+        }
+        if view.contains("upload") && self.upload.is_none() && first {
+            self.open_upload(None);
+        }
+        if view.contains("mini") && first {
+            // eframe cannot screenshot immediate viewports: preview the mini menu inside the main window.
+            self.config.ui.mini_expanded = view.contains("mini_open");
+        }
+        let Some(shot) = &mut self.dev_shot else {
+            return;
+        };
         if !shot.requested && shot.started.elapsed() >= shot.delay {
             shot.requested = true;
             let path = shot.path.clone();
@@ -978,7 +1067,7 @@ impl MemeCamApp {
             ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(cb));
         }
         if shot.done.load(std::sync::atomic::Ordering::Relaxed) {
-            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Close);
         }
         ctx.request_repaint_after(Duration::from_millis(200));
     }

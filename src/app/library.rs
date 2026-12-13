@@ -664,7 +664,11 @@ impl MemeCamApp {
                                 | Key::Num3
                                 | Key::Num4
                                 | Key::Num5
+                                | Key::Num6
+                                | Key::Num7
+                                | Key::Num8
                                 | Key::A
+                                | Key::M
                         );
                     if reserved {
                         self.lib_ui.hotkey_error = Some(t.ed_hotkey_reserved.into());

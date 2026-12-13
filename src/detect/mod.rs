@@ -78,7 +78,7 @@ impl Gesture {
             Gesture::ThumbsUp => "👍",
             Gesture::ThumbsDown => "👎",
             Gesture::Peace => "✌",
-            Gesture::OpenPalm => "🖐",
+            Gesture::OpenPalm => "✋",
             Gesture::Fist => "✊",
             Gesture::Ok => "👌",
             Gesture::Heart => "❤",

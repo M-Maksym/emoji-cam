@@ -78,6 +78,8 @@ pub struct LibrarySnapshot {
     pub unavailable: HashSet<Uuid>,
     pub cache_dir: PathBuf,
     pub revision: u64,
+    /// Primary memes chosen per emotion/gesture: preferred when several match.
+    pub preferred: HashSet<Uuid>,
 }
 
 impl LibrarySnapshot {
@@ -210,6 +212,7 @@ impl MemeLibrary {
             unavailable,
             cache_dir: self.paths.cache.clone(),
             revision: self.revision,
+            preferred: HashSet::new(),
         }
     }
 

@@ -140,6 +140,7 @@ fn full_pipeline_detects_and_overlays_meme() {
         unavailable: Default::default(),
         cache_dir: paths.cache.clone(),
         revision: 1,
+        preferred: Default::default(),
     };
 
     // Only the smiling photo as "camera".

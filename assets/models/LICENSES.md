@@ -25,6 +25,8 @@ provided the licence text / notice is kept. Full texts:
 | Item | Licence |
 |---|---|
 | `third_party/softcam` (DirectShow virtual camera, incl. Microsoft DirectShow Base Classes) | MIT (`third_party/softcam/LICENSE`) |
+| `assets/fonts/Onest-*.ttf` (UI font; static weights instanced from the variable font with fontTools) | SIL OFL 1.1 (`assets/fonts/OFL-Onest.txt`) |
+| `assets/fonts/JetBrainsMono-*.ttf` (UI monospace) | SIL OFL 1.1 (`assets/fonts/OFL-JetBrainsMono.txt`) |
 | `scripts/fonts/Ubuntu-Light.ttf` (used only to draw the generated starter memes) | Ubuntu Font Licence 1.0 (`scripts/fonts/UFL.txt`) |
 | `scripts/fonts/NotoEmoji-Regular.ttf` (same) | SIL OFL 1.1 (`scripts/fonts/OFL.txt`) |
 | ONNX Runtime (linked statically) | MIT |

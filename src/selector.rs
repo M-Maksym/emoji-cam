@@ -42,6 +42,8 @@ pub struct SelectorInput<'a> {
     pub unavailable: &'a HashSet<Uuid>,
     pub min_display_ms: u64,
     pub show_on_neutral: bool,
+    /// Primary memes: preferred over other equally ranked candidates.
+    pub preferred: &'a HashSet<Uuid>,
 }
 
 #[derive(Clone, Debug)]
@@ -248,6 +250,14 @@ impl Selector {
             }
             None => Vec::new(),
         };
+        // A primary meme (chosen per emotion/gesture in the UI) wins among equals.
+        let best: Vec<&Meme> = if best.iter().any(|m| input.preferred.contains(&m.id)) {
+            best.into_iter()
+                .filter(|m| input.preferred.contains(&m.id))
+                .collect()
+        } else {
+            best
+        };
 
         if let Some(cur) = self.current.clone() {
             match input.memes.iter().find(|m| m.id == cur.id) {
@@ -369,6 +379,7 @@ pub fn trigger_active(t: &Trigger, det: &DetectionState, show_on_neutral: bool) 
         unavailable: &empty,
         min_display_ms: 0,
         show_on_neutral,
+        preferred: &empty,
     };
     trigger_matches(t, &input)
 }
@@ -406,6 +417,7 @@ mod tests {
         unavailable: HashSet<Uuid>,
         min_display: u64,
         neutral: bool,
+        preferred: HashSet<Uuid>,
     }
     impl H {
         fn new(memes: Vec<Meme>) -> Self {
@@ -415,6 +427,7 @@ mod tests {
                 unavailable: HashSet::new(),
                 min_display: 1500,
                 neutral: false,
+                preferred: HashSet::new(),
             }
         }
         fn tick(&mut self, now: u64, d: &DetectionState) -> Option<Uuid> {
@@ -425,6 +438,7 @@ mod tests {
                 unavailable: &self.unavailable,
                 min_display_ms: self.min_display,
                 show_on_neutral: self.neutral,
+                preferred: &self.preferred,
             };
             self.sel.tick(&input).meme
         }
@@ -717,9 +731,27 @@ mod tests {
             unavailable: &none,
             min_display_ms: 0,
             show_on_neutral: false,
+            preferred: &none,
         };
         let g1 = sel.tick(&mk(0)).generation;
         let g2 = sel.tick(&mk(100)).generation;
         assert_eq!(g1, g2);
+    }
+
+    #[test]
+    fn preferred_meme_wins_among_equals() {
+        let memes: Vec<Meme> = (0..4)
+            .map(|i| meme(&format!("h{i}"), vec![emo(Emotion::Happy)]))
+            .collect();
+        let mut h = H::new(memes);
+        h.min_display = 0;
+        h.preferred.insert(h.memes[2].id);
+        for t in 0..30 {
+            assert_eq!(h.tick(t * 20, &det(Some(Emotion::Happy), None)), h.id(2));
+            h.tick(t * 20 + 10, &det(None, None));
+        }
+        // A higher-priority meme still beats a preferred one.
+        h.memes[0].priority = 5;
+        assert_eq!(h.tick(10_000, &det(Some(Emotion::Happy), None)), h.id(0));
     }
 }

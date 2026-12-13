@@ -114,11 +114,21 @@ fn main() -> anyhow::Result<()> {
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png")).ok();
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("MemeCam")
-        .with_inner_size([1320.0, 800.0])
-        .with_min_inner_size([900.0, 560.0])
-        .with_drag_and_drop(true);
+        .with_inner_size([1320.0, 820.0])
+        .with_min_inner_size([1100.0, 700.0])
+        .with_drag_and_drop(true)
+        // An alpha-capable GL config is chosen for the whole app at start-up;
+        // the frameless mini menu needs it for its rounded corners.
+        .with_transparent(true);
     if let Some(icon) = icon {
         viewport = viewport.with_icon(icon);
+    }
+    // macOS: our own 48 px title bar with the native traffic lights on top of it.
+    if cfg!(target_os = "macos") {
+        viewport = viewport
+            .with_fullsize_content_view(true)
+            .with_titlebar_shown(false)
+            .with_title_shown(false);
     }
     let options = eframe::NativeOptions {
         viewport,

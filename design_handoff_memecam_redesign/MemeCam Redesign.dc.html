@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#0d0d0e;font-family:'Onest',system-ui,sans-serif;color:#ececee;-webkit-font-smoothing:antialiased}a{color:oklch(0.8 0.15 155);text-decoration:none}a:hover{color:#fff}input[type=range]{accent-color:oklch(0.8 0.15 155)}button{font-family:inherit}</style>
+</helmet>
+<section style="padding:64px;display:flex;flex-direction:column;gap:28px">
+  <div style="display:flex;flex-direction:column;gap:6px;max-width:760px">
+    <div style="font-size:28px;font-weight:600;letter-spacing:-0.02em">MemeCam — редизайн</div>
+    <div style="font-size:15px;color:#a0a2a8;line-height:1.5;text-wrap:pretty">Усе інтерактивне: перемикайте Авто/Ручний, обирайте меми, клавіші 0–8, A, M. Кнопка «+» або «Завантажити свій мем» відкриває завантаження. Плаваюче міні-меню синхронізоване з головним вікном.</div>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:56px;align-items:flex-start">
+
+    <div id="1a" style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:center;gap:10px"><span style="font:600 12px 'JetBrains Mono',monospace;background:oklch(0.8 0.15 155);color:#0d0d0e;padding:3px 8px;border-radius:6px">1a</span><span style="font-size:14px;color:#a0a2a8">Головне вікно</span></div>
+      <div style="width:1320px;height:820px;border-radius:14px;overflow:hidden;background:#161718;border:1px solid rgba(255,255,255,0.08);box-shadow:0 40px 100px rgba(0,0,0,0.6);display:flex;flex-direction:column;position:relative">
+        <div style="height:48px;flex-shrink:0;display:flex;align-items:center;gap:16px;padding:0 16px;border-bottom:1px solid rgba(255,255,255,0.06);background:#1a1b1d">
+          <div style="display:flex;gap:8px"><span style="width:12px;height:12px;border-radius:50%;background:#ff5f57"></span><span style="width:12px;height:12px;border-radius:50%;background:#febc2e"></span><span style="width:12px;height:12px;border-radius:50%;background:#28c840"></span></div>
+          <div style="font-size:14px;font-weight:600">MemeCam</div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#a0a2a8;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,0.05)"><span style="width:7px;height:7px;border-radius:50%;background:oklch(0.8 0.15 155)"></span>FaceTime HD Camera</div>
+          <div style="flex:1"></div>
+          <div title="Мова / Language" style="display:flex;padding:2px;border-radius:8px;background:rgba(255,255,255,0.06);gap:2px"><sc-for list="{{ langs }}" as="l" hint-placeholder-count="2"><button onClick="{{ l.onClick }}" style="border:0;cursor:pointer;padding:5px 9px;border-radius:6px;font:500 12px 'JetBrains Mono',monospace;background:{{ l.bg }};color:{{ l.fg }}">{{ l.label }}</button></sc-for></div>
+          <a href="#1b" style="display:flex;align-items:center;gap:8px;font-size:13px;color:#ececee;padding:7px 12px;border-radius:8px;background:rgba(255,255,255,0.06)" style-hover="background:rgba(255,255,255,0.1);color:#fff">{{ t.toMini }} <span style="font:500 11px 'JetBrains Mono',monospace;color:#a0a2a8">⌘M</span></a>
+        </div>
+        <div style="flex:1;display:flex;min-height:0">
+          <div style="flex:1;min-width:0;padding:16px;display:flex;flex-direction:column;gap:12px">
+            <div style="flex:1;position:relative;border-radius:12px;overflow:hidden;background:repeating-linear-gradient(135deg,#202124 0 14px,#1c1d1f 14px 28px)">
+              <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 13px 'JetBrains Mono',monospace;color:#6f7178">camera feed · 1280×720</div>
+              <sc-if value="{{ frames }}" hint-placeholder-val="{{ false }}">
+                <div style="position:absolute;left:40%;top:20%;width:210px;height:250px;border:2px solid oklch(0.8 0.15 155);border-radius:14px">
+                  <sc-if value="{{ showEmo }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;top:-28px;left:-2px;font:500 12px 'JetBrains Mono',monospace;background:oklch(0.8 0.15 155);color:#0d0d0e;padding:3px 8px;border-radius:6px">{{ detName }} {{ conf }}%</div></sc-if>
+                </div>
+              </sc-if>
+              <div style="position:absolute;top:16px;left:16px;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:rgba(10,10,11,0.72);backdrop-filter:blur(12px);font-size:13px;font-weight:500">
+                <span style="width:8px;height:8px;border-radius:50%;background:oklch(0.66 0.21 25)"></span>{{ liveLabel }}
+              </div>
+              <sc-if value="{{ showEmo }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;top:16px;right:16px;display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:12px;background:rgba(10,10,11,0.72);backdrop-filter:blur(12px);min-width:200px">
+                <div style="font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:#a0a2a8">{{ t.detected }}</div>
+                <div style="display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600"><span style="width:10px;height:10px;border-radius:50%;background:{{ detColor }}"></span>{{ detName }}<span style="flex:1"></span><span style="font:500 13px 'JetBrains Mono',monospace;color:#a0a2a8">{{ conf }}%</span></div>
+                <div style="height:4px;border-radius:2px;background:rgba(255,255,255,0.1);overflow:hidden"><div style="height:100%;width:{{ confPct }};background:{{ detColor }};transition:width .4s"></div></div>
+              </div>
+              </sc-if><sc-if value="{{ hasMeme }}" hint-placeholder-val="{{ true }}">
+                <div style="position:absolute;right:16px;bottom:16px;width:190px;height:190px;border-radius:14px;overflow:hidden;background:{{ cur.bg }};box-shadow:0 12px 40px rgba(0,0,0,0.5);display:flex;align-items:flex-end;justify-content:center">
+                  <div style="position:absolute;inset:0;background-position:center;background-repeat:no-repeat;background-size:cover;background-image:{{ cur.bgImg }}"></div>
+                  <div style="position:relative;font-weight:700;font-size:15px;color:#121212;text-align:center;padding:12px;text-transform:uppercase;line-height:1.15">{{ cur.caption }}</div>
+                </div>
+              </sc-if>
+            </div>
+            <div style="height:60px;flex-shrink:0;display:flex;align-items:center;gap:14px;padding:0 12px;border-radius:12px;background:#1c1d1f;border:1px solid rgba(255,255,255,0.06)">
+              <div style="display:flex;padding:3px;border-radius:10px;background:#141516;gap:2px">
+                <button onClick="{{ setAuto }}" style="border:0;cursor:pointer;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:8px;font-size:14px;font-weight:500;background:{{ autoBg }};color:{{ autoFg }}">{{ t.auto }} <span style="font:500 11px 'JetBrains Mono',monospace;opacity:.6">A</span></button>
+                <button onClick="{{ setManual }}" style="border:0;cursor:pointer;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:8px;font-size:14px;font-weight:500;background:{{ manBg }};color:{{ manFg }}">{{ t.manual }} <span style="font:500 11px 'JetBrains Mono',monospace;opacity:.6">M</span></button>
+              </div>
+              <div style="font-size:13px;color:#a0a2a8;max-width:300px;line-height:1.35">{{ modeHint }}</div>
+              <div style="flex:1"></div>
+              <sc-if value="{{ showStats }}" hint-placeholder-val="{{ true }}"><div style="font:400 12px 'JetBrains Mono',monospace;color:#7d7f86">{{ t.stats }}</div></sc-if>
+              <button onClick="{{ setNone }}" style="border:1px solid rgba(255,255,255,0.1);cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:9px;font-size:14px;background:{{ noneBg }};color:#ececee" style-hover="border-color:rgba(255,255,255,0.25)">{{ t.noMeme }} <span style="font:500 11px 'JetBrains Mono',monospace;color:#a0a2a8">0</span></button>
+            </div>
+          </div>
+
+          <div style="width:384px;flex-shrink:0;border-left:1px solid rgba(255,255,255,0.06);background:#1a1b1d;display:flex;flex-direction:column;min-height:0">
+            <div style="display:flex;gap:4px;padding:12px 16px 0;border-bottom:1px solid rgba(255,255,255,0.06)">
+              <button onClick="{{ tabMemes }}" style="border:0;background:none;cursor:pointer;padding:10px 4px 12px;margin-right:16px;font-size:14px;font-weight:500;color:{{ tabMemesFg }};box-shadow:{{ tabMemesLine }}">{{ t.tabMemes }}</button>
+              <button onClick="{{ tabSettings }}" style="border:0;background:none;cursor:pointer;padding:10px 4px 12px;font-size:14px;font-weight:500;color:{{ tabSetFg }};box-shadow:{{ tabSetLine }}">{{ t.tabSettings }}</button>
+            </div>
+
+            <sc-if value="{{ isMemes }}" hint-placeholder-val="{{ true }}">
+              <div style="flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:16px">
+                <sc-for list="{{ groups }}" as="g" hint-placeholder-count="2">
+                  <div style="display:flex;flex-direction:column;gap:8px">
+                    <button onClick="{{ g.toggle }}" style="border:0;background:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:4px 0;color:#a0a2a8;font-size:12px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase"><span style="display:inline-block;width:12px;transform:{{ g.rot }};transition:transform .2s">▾</span>{{ g.title }}<span style="flex:1"></span><span style="font:400 12px 'JetBrains Mono',monospace;text-transform:none;letter-spacing:0">{{ g.count }}</span></button>
+                    <sc-if value="{{ g.open }}" hint-placeholder-val="{{ true }}">
+                      <div style="display:flex;flex-direction:column;gap:8px">
+                        <sc-for list="{{ g.items }}" as="it" hint-placeholder-count="4">
+                          <div style="padding:12px;border-radius:12px;background:{{ it.rowBg }};border:1px solid {{ it.rowBorder }};display:flex;flex-direction:column;gap:10px;transition:background .2s">
+                            <div onClick="{{ it.onPick }}" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+                              <span style="width:9px;height:9px;border-radius:50%;background:{{ it.dot }}"></span>
+                              <span style="font-size:14px;font-weight:500">{{ it.name }}</span>
+                              <sc-if value="{{ it.detected }}"><span style="font-size:11px;font-weight:500;color:oklch(0.8 0.15 155);background:oklch(0.8 0.15 155 / 0.12);padding:2px 7px;border-radius:999px">{{ t.now }}</span></sc-if>
+                              <sc-if value="{{ it.onAir }}"><span style="font-size:11px;font-weight:500;color:oklch(0.75 0.19 25);background:oklch(0.66 0.21 25 / 0.15);padding:2px 7px;border-radius:999px">{{ t.onAir }}</span></sc-if>
+                              <span style="flex:1"></span>
+                              <span style="font:500 11px 'JetBrains Mono',monospace;color:#a0a2a8;border:1px solid rgba(255,255,255,0.12);padding:1px 6px;border-radius:5px">{{ it.key }}</span>
+                            </div>
+                            <div style="display:flex;flex-wrap:wrap;gap:8px">
+                              <sc-for list="{{ it.memes }}" as="m" hint-placeholder-count="2">
+                                <button onClick="{{ m.onClick }}" title="{{ m.caption }}" style="position:relative;width:72px;height:72px;border:0;padding:0;cursor:pointer;border-radius:10px;overflow:hidden;background:{{ m.bg }};box-shadow:{{ m.ring }};display:flex;align-items:flex-end;justify-content:center">
+                                  <div style="position:absolute;inset:0;background-position:center;background-repeat:no-repeat;background-size:cover;background-image:{{ m.bgImg }}"></div>
+                                  <span style="position:relative;font-size:9px;font-weight:700;color:#121212;padding:5px;line-height:1.1;text-transform:uppercase">{{ m.caption }}</span>
+                                </button>
+                              </sc-for>
+                              <button onClick="{{ it.onAdd }}" title="{{ t.addMeme }}" style="width:72px;height:72px;border-radius:10px;border:1.5px dashed rgba(255,255,255,0.16);background:transparent;color:#a0a2a8;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:22px;font-weight:300" style-hover="border-color:oklch(0.8 0.15 155);color:oklch(0.8 0.15 155)">+<span style="font-size:10px;font-weight:500">{{ it.addLabel }}</span></button>
+                            </div>
+                          </div>
+                        </sc-for>
+                      </div>
+                    </sc-if>
+                  </div>
+                </sc-for>
+              </div>
+              <div style="padding:14px 16px;border-top:1px solid rgba(255,255,255,0.06);display:flex;flex-direction:column;gap:6px">
+                <button onClick="{{ openUploadDefault }}" style="border:0;cursor:pointer;padding:12px;border-radius:10px;background:oklch(0.8 0.15 155);color:#0d0d0e;font-size:14px;font-weight:600" style-hover="background:oklch(0.86 0.14 155)">{{ t.upload }}</button>
+                <div style="font-size:12px;color:#8a8c93;text-align:center">{{ t.uploadHint }}</div>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ isSettings }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:22px">
+                <div style="display:flex;flex-direction:column;gap:8px">
+                  <div style="font-size:12px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#a0a2a8">{{ t.camera }}</div>
+                  <div style="display:flex;gap:8px">
+                    <select style="flex:1;padding:10px 12px;border-radius:9px;border:1px solid rgba(255,255,255,0.1);background:#232427;color:#ececee;font:inherit;font-size:14px"><option>FaceTime HD Camera</option><option>{{ t.firstAvail }}</option></select>
+                    <button title="{{ t.refresh }}" style="width:40px;border-radius:9px;border:1px solid rgba(255,255,255,0.1);background:#232427;color:#ececee;cursor:pointer;font-size:16px">↻</button>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:oklch(0.8 0.15 155)"><span style="width:7px;height:7px;border-radius:50%;background:oklch(0.8 0.15 155)"></span>{{ t.working }}</div>
+                  <div style="font-size:13px;color:#a0a2a8;line-height:1.45;padding:10px 12px;border-radius:9px;background:rgba(255,255,255,0.04)">{{ t.virtual }}</div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:4px">
+                  <div style="font-size:12px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#a0a2a8;margin-bottom:4px">{{ t.detectors }}</div>
+                  <sc-for list="{{ toggles }}" as="t" hint-placeholder-count="3">
+                    <div onClick="{{ t.onClick }}" style="display:flex;align-items:center;gap:12px;padding:10px 0;cursor:pointer">
+                      <div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px">{{ t.label }}</span><span style="font-size:12px;color:#8a8c93">{{ t.sub }}</span></div>
+                      <div style="width:36px;height:20px;border-radius:999px;background:{{ t.track }};position:relative;transition:background .2s"><div style="position:absolute;top:2px;left:{{ t.knob }};width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s"></div></div>
+                    </div>
+                  </sc-for>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px">
+                  <div style="display:flex;align-items:baseline"><div style="font-size:12px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#a0a2a8">{{ t.sensitivity }}</div><span style="flex:1"></span><span style="font:500 13px 'JetBrains Mono',monospace">{{ threshold }}%</span></div>
+                  <input type="range" min="40" max="95" value="{{ threshold }}" onChange="{{ onThreshold }}" style="width:100%">
+                  <div style="font-size:12px;color:#8a8c93;line-height:1.4">{{ t.sensHint }}</div>
+                </div>
+              </div>
+            </sc-if>
+          </div>
+        </div>
+
+        <sc-if value="{{ upload }}" hint-placeholder-val="{{ false }}">
+          <div onClick="{{ closeUpload }}" style="position:absolute;inset:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:10">
+            <div onClick="{{ stop }}" style="width:540px;border-radius:16px;background:#1e1f21;border:1px solid rgba(255,255,255,0.08);box-shadow:0 30px 80px rgba(0,0,0,0.6);display:flex;flex-direction:column">
+              <div style="display:flex;align-items:center;padding:18px 20px;border-bottom:1px solid rgba(255,255,255,0.06)">
+                <div style="font-size:17px;font-weight:600">{{ t.newMeme }}</div><span style="flex:1"></span>
+                <button onClick="{{ closeUpload }}" style="border:0;background:rgba(255,255,255,0.06);color:#ececee;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:16px">×</button>
+              </div>
+              <div style="padding:20px;display:flex;flex-direction:column;gap:18px">
+                <label onDrop="{{ onDrop }}" onDragOver="{{ onDragOver }}" onDragLeave="{{ onDragLeave }}" style="position:relative;height:200px;border-radius:12px;border:1.5px dashed {{ dropBorder }};background:{{ dropBg }};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;overflow:hidden">
+                  <input type="file" accept="image/*" onChange="{{ onFile }}" style="display:none">
+                  <div style="position:absolute;inset:0;background-position:center;background-repeat:no-repeat;background-size:contain;background-color:{{ up.previewBg }};background-image:{{ up.bgImg }}"></div>
+                  <sc-if value="{{ up.noImg }}">
+                    <div style="font-size:15px;font-weight:500">{{ t.dropTitle }}</div>
+                    <div style="font-size:13px;color:#a0a2a8">{{ t.dropOr }} <span style="color:oklch(0.8 0.15 155)">{{ t.chooseFile }}</span> · {{ t.dropFormats }}</div>
+                  </sc-if>
+                </label>
+                <div style="display:flex;flex-direction:column;gap:8px">
+                  <div style="font-size:13px;color:#a0a2a8">{{ t.caption }}</div>
+                  <input value="{{ up.caption }}" onInput="{{ onCaption }}" placeholder="{{ t.captionPh }}" style="padding:11px 12px;border-radius:9px;border:1px solid rgba(255,255,255,0.1);background:#161718;color:#ececee;font:inherit;font-size:14px;outline:none">
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px">
+                  <div style="font-size:13px;color:#a0a2a8">{{ t.target }}</div>
+                  <div style="display:flex;flex-wrap:wrap;gap:6px">
+                    <sc-for list="{{ targets }}" as="t" hint-placeholder-count="8">
+                      <button onClick="{{ t.onClick }}" style="display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;cursor:pointer;font-size:13px;border:1px solid {{ t.border }};background:{{ t.bg }};color:#ececee"><span style="width:8px;height:8px;border-radius:50%;background:{{ t.dot }}"></span>{{ t.name }}</button>
+                    </sc-for>
+                  </div>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;justify-content:flex-end;padding:16px 20px;border-top:1px solid rgba(255,255,255,0.06)">
+                <button onClick="{{ closeUpload }}" style="padding:10px 16px;border-radius:9px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:#ececee;cursor:pointer;font-size:14px">{{ t.cancel }}</button>
+                <button onClick="{{ saveUpload }}" style="padding:10px 18px;border-radius:9px;border:0;background:oklch(0.8 0.15 155);color:#0d0d0e;cursor:pointer;font-size:14px;font-weight:600;opacity:{{ saveOpacity }}">{{ t.add }}</button>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+
+    <div id="1b" style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:center;gap:10px"><span style="font:600 12px 'JetBrains Mono',monospace;background:oklch(0.8 0.15 155);color:#0d0d0e;padding:3px 8px;border-radius:6px">1b</span><span style="font-size:14px;color:#a0a2a8">Плаваюче міні-меню (програма згорнута)</span></div>
+      <div style="width:460px;min-height:820px;box-sizing:border-box;border-radius:14px;padding:28px 40px;background:repeating-linear-gradient(135deg,#1b1c1e 0 14px,#18191b 14px 28px);border:1px solid rgba(255,255,255,0.06);display:flex;flex-direction:column;gap:28px">
+        <div style="font:400 12px 'JetBrains Mono',monospace;color:#6f7178">інша програма · Zoom / Meet</div>
+        <sc-for list="{{ widgets }}" as="w" hint-placeholder-count="2">
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div style="font-size:12px;color:#a0a2a8">{{ w.label }}</div>
+            <div style="width:380px;border-radius:18px;background:rgba(30,31,33,0.94);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.09);box-shadow:0 20px 50px rgba(0,0,0,0.55);overflow:hidden">
+              <div style="display:flex;align-items:center;gap:10px;padding:10px 10px 10px 8px">
+                <span title="{{ t.drag }}" style="color:#6f7178;font-size:14px;cursor:grab;letter-spacing:-2px;padding:0 2px">⋮⋮</span>
+                <div style="position:relative;width:40px;height:40px;border-radius:50%;flex-shrink:0;background:repeating-linear-gradient(135deg,#2a2b2e 0 5px,#242528 5px 10px)"><span style="position:absolute;right:0;bottom:0;width:10px;height:10px;border-radius:50%;background:oklch(0.66 0.21 25);border:2px solid #1e1f21"></span></div>
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+                  <div style="display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600"><span style="width:8px;height:8px;border-radius:50%;background:{{ detColor }}"></span>{{ detName }}<span style="font:400 12px 'JetBrains Mono',monospace;color:#a0a2a8">{{ conf }}%</span></div>
+                  <div style="font-size:12px;color:#a0a2a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ miniStatus }}</div>
+                </div>
+                <div style="position:relative;width:40px;height:40px;border-radius:9px;overflow:hidden;flex-shrink:0;background:{{ miniBg }};display:flex;align-items:center;justify-content:center">
+                  <div style="position:absolute;inset:0;background-position:center;background-repeat:no-repeat;background-size:cover;background-image:{{ cur.bgImg }}"></div>
+                  <sc-if value="{{ noMeme }}"><span style="font-size:16px;color:#8a8c93">∅</span></sc-if>
+                </div>
+                <button onClick="{{ w.toggle }}" title="{{ w.toggleTitle }}" style="width:36px;height:36px;border-radius:9px;border:0;background:rgba(255,255,255,0.07);color:#ececee;cursor:pointer;font-size:14px" style-hover="background:rgba(255,255,255,0.13)"><span style="display:inline-block;transform:{{ w.rot }};transition:transform .2s">▾</span></button>
+                <a href="#1a" title="{{ t.openApp }}" style="width:36px;height:36px;border-radius:9px;background:rgba(255,255,255,0.07);color:#ececee;display:flex;align-items:center;justify-content:center;font-size:14px" style-hover="background:rgba(255,255,255,0.13);color:#fff">⤢</a>
+              </div>
+              <sc-if value="{{ w.open }}" hint-placeholder-val="{{ false }}">
+                <div style="border-top:1px solid rgba(255,255,255,0.07);padding:12px;display:flex;flex-direction:column;gap:10px">
+                  <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">
+                    <sc-for list="{{ quick }}" as="q" hint-placeholder-count="8">
+                      <button onClick="{{ q.onClick }}" style="border:0;padding:6px;border-radius:11px;cursor:pointer;background:{{ q.tileBg }};box-shadow:{{ q.ring }};display:flex;flex-direction:column;gap:6px;color:#ececee">
+                        <div style="position:relative;width:100%;aspect-ratio:1;border-radius:8px;overflow:hidden;background:{{ q.bg }};display:flex;align-items:center;justify-content:center">
+                          <div style="position:absolute;inset:0;background-position:center;background-repeat:no-repeat;background-size:cover;background-image:{{ q.bgImg }}"></div>
+                          <span style="position:absolute;top:4px;right:4px;font:500 10px 'JetBrains Mono',monospace;color:#121212;background:rgba(255,255,255,0.6);padding:0 4px;border-radius:4px">{{ q.key }}</span>
+                          <sc-if value="{{ q.empty }}"><span style="font-size:18px;color:#8a8c93">+</span></sc-if>
+                        </div>
+                        <span style="font-size:11px;line-height:1.2;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ q.name }}</span>
+                      </button>
+                    </sc-for>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                    <button onClick="{{ setNone }}" style="padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);background:{{ noneBg }};color:#ececee;cursor:pointer;font-size:13px">{{ t.noMeme }} <span style="font:500 11px 'JetBrains Mono',monospace;color:#a0a2a8">0</span></button>
+                    <button onClick="{{ setAuto }}" style="padding:10px;border-radius:10px;border:0;background:{{ autoBg }};color:{{ autoFg }};cursor:pointer;font-size:13px;font-weight:500">{{ t.auto }} <span style="font:500 11px 'JetBrains Mono',monospace;opacity:.6">A</span></button>
+                  </div>
+                </div>
+              </sc-if>
+            </div>
+          </div>
+        </sc-for>
+        <div style="font-size:13px;color:#8a8c93;line-height:1.5;text-wrap:pretty">Тримається поверх усіх вікон, перетягується за ⋮⋮. Стрілка згортає/розгортає вибір, ⤢ повертає головне вікно. Гарячі клавіші працюють і тут.</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;showStats&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;}}">
+const ACC = 'oklch(0.8 0.15 155)';
+const EMO = [
+  {id:'joy',name:'Радість',key:'1',h:75,g:'emo'},
+  {id:'sad',name:'Сум',key:'2',h:250,g:'emo'},
+  {id:'anger',name:'Злість',key:'3',h:25,g:'emo'},
+  {id:'surprise',name:'Здивування',key:'4',h:100,g:'emo'},
+  {id:'neutral',name:'Нейтральне',key:'5',h:0,g:'emo'},
+  {id:'up',name:'Палець вгору',key:'6',h:150,g:'gest'},
+  {id:'down',name:'Палець вниз',key:'7',h:320,g:'gest'},
+  {id:'palm',name:'Долоня',key:'8',h:200,g:'gest'},
+];
+const byId = Object.fromEntries(EMO.map(e => [e.id, e]));
+const tone = (h, i = 0) => h === 0 ? `oklch(${0.72 - i*0.05} 0 0)` : `oklch(${0.8 - i*0.06} 0.14 ${h})`;
+const dot = h => h === 0 ? '#9a9ca3' : `oklch(0.75 0.16 ${h})`;
+const EN = {joy:'Joy',sad:'Sadness',anger:'Anger',surprise:'Surprise',neutral:'Neutral',up:'Thumbs up',down:'Thumbs down',palm:'Open palm'};
+const T = {
+  uk:{toMini:'Згорнути в міні-меню',detected:'Розпізнано',auto:'Авто',manual:'Ручний',noMeme:'Без мема',noMemeLower:'без мема',live:'В ефірі',tabMemes:'Меми',tabSettings:'Камера і детектори',now:'зараз',onAir:'в ефірі',addMeme:'Додати мем',addShort:'Додати',upload:'Завантажити свій мем',uploadHint:'PNG, JPG, GIF · до 5 МБ · або перетягніть у вікно',camera:'Камера',firstAvail:'Перша доступна',refresh:'Оновити список',working:'Працює · 1280×720 · 30 fps',virtual:"Віртуальна камера на macOS недоступна — працює лише прев'ю.",detectors:'Детектори та відображення',sensitivity:'Чутливість',sensHint:'Мем змінюється, лише коли впевненість вища за поріг — менше випадкових перемикань.',newMeme:'Новий мем',dropTitle:'Перетягніть зображення сюди',dropOr:'або',chooseFile:'оберіть файл',dropFormats:'PNG, JPG, GIF до 5 МБ',caption:"Підпис (необов'язково)",captionPh:'Напр. «ЩО?!»',target:'Показувати на емоцію або жест',cancel:'Скасувати',add:'Додати мем',drag:'Перетягнути',openApp:'Відкрити MemeCam',stats:'30 fps · 7.9 Гц · CPU 9% · 340 МБ',emotions:'Емоції',gestures:'Жести',memesCount:'мемів',hintAuto:'Мем підбирається за емоцією автоматично',hintManual:'Оберіть емоцію чи мем — він одразу в ефірі',tEmo:'Емоції',tEmoSub:'Обличчя: радість, сум, злість…',tGest:'Жести',tGestSub:'Руки: палець вгору, долоня…',tShowEmo:'Емоція на відео',tShowEmoSub:'Назва і відсоток поверх камери',tFrames:"Рамки на прев'ю",tFramesSub:'Показувати зону розпізнавання',collapsed:'Згорнуто',expanded:'Розгорнуто — швидкий вибір',collapse:'Згорнути',expand:'Показати вибір емоцій'},
+  en:{toMini:'Collapse to mini menu',detected:'Detected',auto:'Auto',manual:'Manual',noMeme:'No meme',noMemeLower:'no meme',live:'On air',tabMemes:'Memes',tabSettings:'Camera & detectors',now:'now',onAir:'on air',addMeme:'Add meme',addShort:'Add',upload:'Upload your meme',uploadHint:'PNG, JPG, GIF · up to 5 MB · or drop into the window',camera:'Camera',firstAvail:'First available',refresh:'Refresh list',working:'Running · 1280×720 · 30 fps',virtual:'Virtual camera is not available on macOS — preview only.',detectors:'Detectors & display',sensitivity:'Sensitivity',sensHint:'The meme changes only when confidence is above the threshold — fewer accidental switches.',newMeme:'New meme',dropTitle:'Drop an image here',dropOr:'or',chooseFile:'choose a file',dropFormats:'PNG, JPG, GIF up to 5 MB',caption:'Caption (optional)',captionPh:'e.g. “WHAT?!”',target:'Show for emotion or gesture',cancel:'Cancel',add:'Add meme',drag:'Drag',openApp:'Open MemeCam',stats:'30 fps · 7.9 Hz · CPU 9% · 340 MB',emotions:'Emotions',gestures:'Gestures',memesCount:'memes',hintAuto:'The meme is matched to your emotion automatically',hintManual:'Pick an emotion or meme — it goes on air instantly',tEmo:'Emotions',tEmoSub:'Face: joy, sadness, anger…',tGest:'Gestures',tGestSub:'Hands: thumbs up, palm…',tShowEmo:'Emotion on video',tShowEmoSub:'Name and confidence over the camera',tFrames:'Detection frames',tFramesSub:'Show the detection area',collapsed:'Collapsed',expanded:'Expanded — quick pick',collapse:'Collapse',expand:'Show emotion picker'},
+};
+const seed = {joy:['Як же класно!','Летс гоу'],sad:['Ну й ну…'],anger:['Я абсолютно спокійний','Досить'],surprise:['Що?!'],neutral:[],up:['Лайк!'],down:['Нє.'],palm:[]};
+
+class Component extends DCLogic {
+  state = {
+    mode:'auto', detected:'joy', conf:92, pick:null, choice:{}, open:{emo:true,gest:true},
+    lang:'uk', showEmo:false, tab:'memes', frames:true, detEmo:true, detGest:true, threshold:70,
+    upload:false, drag:false, up:{target:'joy',caption:'',img:null}, widgets:[false,true],
+    memes:Object.fromEntries(Object.entries(seed).map(([k,a]) => [k, a.map((c,i) => ({c, bg:tone(byId[k].h,i)}))])),
+  };
+  componentDidMount() {
+    this.timer = setInterval(() => {
+      const s = this.state;
+      const pool = EMO.filter(e => (e.g==='emo' && s.detEmo) || (e.g==='gest' && s.detGest));
+      if (!pool.length) return;
+      const e = pool[Math.floor(Math.random()*pool.length)];
+      const conf = 60 + Math.floor(Math.random()*39);
+      if (conf >= s.threshold) this.setState({detected:e.id, conf});
+      else this.setState({conf});
+    }, 3200);
+    this.onKey = ev => {
+      if (/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) return;
+      const c = ev.code;
+      if (c === 'KeyA') this.setState({mode:'auto'});
+      else if (c === 'KeyM' && !ev.metaKey) this.setState(s => ({mode:'manual', pick:s.pick || s.detected}));
+      else if (c === 'Digit0') this.setState({mode:'manual', pick:'none'});
+      else if (/^Digit[1-8]$/.test(c)) this.setState({mode:'manual', pick:EMO[+c.slice(5)-1].id});
+      else if (c === 'Escape') this.setState({upload:false});
+    };
+    window.addEventListener('keydown', this.onKey);
+  }
+  componentWillUnmount() { clearInterval(this.timer); window.removeEventListener('keydown', this.onKey); }
+
+  memeFor(id) {
+    const list = this.state.memes[id] || [];
+    if (!list.length) return null;
+    const i = Math.min(this.state.choice[id] ?? 0, list.length - 1);
+    return {...list[i], i};
+  }
+  readFile(file) {
+    if (!file || !file.type.startsWith('image/')) return;
+    const r = new FileReader();
+    r.onload = () => this.setState(s => ({up:{...s.up, img:r.result}, drag:false}));
+    r.readAsDataURL(file);
+  }
+  openUpload(target) { this.setState({upload:true, up:{target, caption:'', img:null}}); }
+
+  renderVals() {
+    const s = this.state; const t = T[s.lang]; const N = e => s.lang === 'en' ? EN[e.id] : e.name;
+    const auto = s.mode === 'auto';
+    const airId = auto ? s.detected : (s.pick && s.pick !== 'none' ? s.pick : null);
+    const m = airId ? this.memeFor(airId) : null;
+    const det = byId[s.detected];
+    const cur = m ? {caption:m.c, bg:m.bg, bgImg: m.img ? `url("${m.img}")` : 'none'} : {caption:'', bg:'transparent', bgImg:'none'};
+    const airName = m ? (m.c || N(byId[airId])) : null;
+    const setPick = id => this.setState({mode:'manual', pick:id});
+    const tgl = (label, sub, key) => ({label, sub, track: s[key] ? ACC : 'rgba(255,255,255,0.15)', knob: s[key] ? '18px' : '2px', onClick: () => this.setState({[key]: !s[key]})});
+
+    const item = e => {
+      const list = s.memes[e.id] || [];
+      const sel = this.memeFor(e.id);
+      const onAir = airId === e.id && !!m;
+      return {
+        name:N(e), key:e.key, dot:dot(e.h), detected: s.detected === e.id, onAir,
+        rowBg: onAir ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.025)',
+        rowBorder: onAir ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.05)',
+        onPick: () => { if (!auto) setPick(e.id); },
+        onAdd: () => this.openUpload(e.id), addLabel: list.length ? '' : t.addShort,
+        memes: list.map((mm, i) => ({
+          caption: mm.c, bg: mm.bg, bgImg: mm.img ? `url("${mm.img}")` : 'none',
+          ring: sel && sel.i === i ? `0 0 0 2px #1a1b1d, 0 0 0 4px ${onAir ? 'oklch(0.66 0.21 25)' : ACC}` : 'none',
+          onClick: () => this.setState(st => ({choice:{...st.choice, [e.id]: i}, ...(st.mode === 'manual' ? {pick:e.id} : {})})),
+        })),
+      };
+    };
+    const groups = [['emo',t.emotions],['gest',t.gestures]].map(([g, title]) => {
+      const items = EMO.filter(e => e.g === g).map(item);
+      return {title, open: s.open[g], rot: s.open[g] ? 'none' : 'rotate(-90deg)', count: items.reduce((a, it) => a + it.memes.length, 0) + ' ' + t.memesCount, items,
+        toggle: () => this.setState(st => ({open:{...st.open, [g]: !st.open[g]}}))};
+    });
+    const quick = EMO.map(e => {
+      const mm = this.memeFor(e.id);
+      const active = !auto && s.pick === e.id;
+      return {name:N(e), key:e.key, bg: mm ? mm.bg : 'rgba(255,255,255,0.05)', bgImg: mm && mm.img ? `url("${mm.img}")` : 'none', empty: !mm,
+        tileBg: active ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.03)',
+        ring: active ? `inset 0 0 0 1.5px oklch(0.66 0.21 25)` : (s.detected === e.id && auto ? `inset 0 0 0 1.5px ${ACC}` : 'none'),
+        onClick: () => mm ? setPick(e.id) : this.openUpload(e.id)};
+    });
+    const up = s.up;
+    return {
+      frames: s.frames, showEmo: s.showEmo, t, langs: [['uk','УКР'],['en','EN']].map(([id,label]) => ({label, bg: s.lang === id ? '#ececee' : 'transparent', fg: s.lang === id ? '#0d0d0e' : '#a0a2a8', onClick: () => this.setState({lang:id})})), showStats: this.props.showStats ?? true,
+      detName: N(det), detColor: dot(det.h), conf: s.conf, confPct: s.conf + '%',
+      liveLabel: t.live + ': ' + (airName || t.noMemeLower),
+      hasMeme: !!m, noMeme: !m, cur, miniBg: m ? m.bg : 'rgba(255,255,255,0.06)',
+      miniStatus: (auto ? t.auto : t.manual) + ' · ' + (airName || t.noMemeLower),
+      autoBg: auto ? ACC : 'transparent', autoFg: auto ? '#0d0d0e' : '#ececee',
+      manBg: !auto ? '#ececee' : 'transparent', manFg: !auto ? '#0d0d0e' : '#ececee',
+      noneBg: !auto && s.pick === 'none' ? 'rgba(255,255,255,0.12)' : 'transparent',
+      modeHint: auto ? t.hintAuto : t.hintManual,
+      setAuto: () => this.setState({mode:'auto'}),
+      setManual: () => this.setState(st => ({mode:'manual', pick: st.pick || st.detected})),
+      setNone: () => this.setState({mode:'manual', pick:'none'}),
+      isMemes: s.tab === 'memes', isSettings: s.tab === 'settings',
+      tabMemes: () => this.setState({tab:'memes'}), tabSettings: () => this.setState({tab:'settings'}),
+      tabMemesFg: s.tab === 'memes' ? '#ececee' : '#8a8c93', tabSetFg: s.tab === 'settings' ? '#ececee' : '#8a8c93',
+      tabMemesLine: s.tab === 'memes' ? `inset 0 -2px 0 ${ACC}` : 'none', tabSetLine: s.tab === 'settings' ? `inset 0 -2px 0 ${ACC}` : 'none',
+      groups, quick,
+      toggles: [tgl(t.tEmo,t.tEmoSub,'detEmo'), tgl(t.tGest,t.tGestSub,'detGest'), tgl(t.tShowEmo,t.tShowEmoSub,'showEmo'), tgl(t.tFrames,t.tFramesSub,'frames')],
+      threshold: s.threshold, onThreshold: ev => this.setState({threshold: +ev.target.value}),
+      openUploadDefault: () => this.openUpload(s.detected),
+      upload: s.upload, closeUpload: () => this.setState({upload:false}), stop: ev => ev.stopPropagation(),
+      up: {...up, noImg: !up.img, bgImg: up.img ? `url("${up.img}")` : 'none', previewBg: up.img ? '#141516' : 'transparent'},
+      dropBorder: s.drag ? ACC : 'rgba(255,255,255,0.18)', dropBg: s.drag ? 'oklch(0.8 0.15 155 / 0.08)' : '#161718',
+      onFile: ev => this.readFile(ev.target.files[0]),
+      onDrop: ev => { ev.preventDefault(); this.readFile(ev.dataTransfer.files[0]); },
+      onDragOver: ev => { ev.preventDefault(); if (!s.drag) this.setState({drag:true}); },
+      onDragLeave: () => this.setState({drag:false}),
+      onCaption: ev => this.setState({up:{...up, caption: ev.target.value}}),
+      targets: EMO.map(e => ({name:N(e), dot:dot(e.h), border: up.target === e.id ? ACC : 'rgba(255,255,255,0.1)', bg: up.target === e.id ? 'oklch(0.8 0.15 155 / 0.12)' : 'transparent', onClick: () => this.setState({up:{...up, target:e.id}})})),
+      saveOpacity: up.img || up.caption.trim() ? 1 : 0.4,
+      saveUpload: () => {
+        if (!up.img && !up.caption.trim()) return;
+        this.setState(st => {
+          const list = st.memes[up.target] || [];
+          const nm = {c: up.caption.trim(), img: up.img, bg: tone(byId[up.target].h, list.length % 3)};
+          return {memes:{...st.memes, [up.target]: [...list, nm]}, choice:{...st.choice, [up.target]: list.length}, upload:false, open:{...st.open, [byId[up.target].g]: true}, tab:'memes'};
+        });
+      },
+      widgets: s.widgets.map((open, i) => ({
+        open, label: i === 0 ? t.collapsed : t.expanded, rot: open ? 'rotate(180deg)' : 'none',
+        toggleTitle: open ? t.collapse : t.expand,
+        toggle: () => this.setState(st => ({widgets: st.widgets.map((v, j) => j === i ? !v : v)})),
+      })),
+    };
+  }
+}
+</script>
+</body>
+</html>
