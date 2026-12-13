@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "memes": [
+    {
+      "file": "happy.png",
+      "name": "Радість",
+      "triggers": [
+        {
+          "type": "emotion",
+          "emotion": "happy",
+          "min_confidence": 0.6
+        }
+      ]
+    },
+    {
+      "file": "sad.png",
+      "name": "Сум",
+      "triggers": [
+        {
+          "type": "emotion",
+          "emotion": "sad",
+          "min_confidence": 0.5
+        }
+      ]
+    },
+    {
+      "file": "angry.png",
+      "name": "Злість",
+      "triggers": [
+        {
+          "type": "emotion",
+          "emotion": "angry",
+          "min_confidence": 0.5
+        }
+      ]
+    },
+    {
+      "file": "thumbs_up.png",
+      "name": "Лайк",
+      "triggers": [
+        {
+          "type": "gesture",
+          "gesture": "thumbs_up"
+        }
+      ]
+    },
+    {
+      "file": "thumbs_down.png",
+      "name": "Дизлайк",
+      "triggers": [
+        {
+          "type": "gesture",
+          "gesture": "thumbs_down"
+        }
+      ]
+    },
+    {
+      "file": "peace.png",
+      "name": "Мир",
+      "triggers": [
+        {
+          "type": "gesture",
+          "gesture": "peace"
+        }
+      ]
+    },
+    {
+      "file": "fist.png",
+      "name": "Тримаємось",
+      "triggers": [
+        {
+          "type": "gesture",
+          "gesture": "fist"
+        }
+      ]
+    },
+    {
+      "file": "ok.png",
+      "name": "Все ок",
+      "triggers": [
+        {
+          "type": "gesture",
+          "gesture": "ok"
+        }
+      ]
+    },
+    {
+      "file": "brb.png",
+      "name": "Зараз повернусь",
+      "triggers": [
+        {
+          "type": "no_face"
+        }
+      ]
+    },
+    {
+      "file": "surprised.gif",
+      "name": "Здивування",
+      "triggers": [
+        {
+          "type": "emotion",
+          "emotion": "surprised",
+          "min_confidence": 0.5
+        }
+      ]
+    },
+    {
+      "file": "open_palm.gif",
+      "name": "Привіт",
+      "triggers": [
+        {
+          "type": "gesture",
+          "gesture": "open_palm"
+        }
+      ]
+    },
+    {
+      "file": "party.png",
+      "name": "Свято",
+      "triggers": []
+    }
+  ]
+}

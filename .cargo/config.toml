@@ -1,0 +1,8 @@
+[target.x86_64-pc-windows-msvc]
+# Static CRT (no VC++ redistributable) and a baseline CPU that old Intel laptops support.
+rustflags = ["-C", "target-feature=+crt-static", "-C", "target-cpu=x86-64-v2"]
+
+[env]
+# macOS 14+ (Apple Silicon) is the development target; ONNX Runtime's prebuilt
+# static library is built for 13.4+.
+MACOSX_DEPLOYMENT_TARGET = "14.0"

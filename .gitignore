@@ -1,0 +1,9 @@
+/target
+# Downloaded by scripts/fetch_models.* (see assets/models/LICENSES.md)
+/assets/models/face_detection_yunet_2023mar.onnx
+/assets/models/emotion-ferplus-8.onnx
+/assets/models/palm_detection_mediapipe_2023feb.onnx
+/assets/models/handpose_estimation_mediapipe_2023feb.onnx
+/dist
+*.memecam.tmp
+.DS_Store

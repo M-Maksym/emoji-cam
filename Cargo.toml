@@ -1,0 +1,83 @@
+[package]
+name = "memecam"
+version = "0.1.0"
+edition = "2021"
+description = "Webcam meme overlay with emotion/gesture detection and a virtual camera"
+license = "MIT"
+build = "build.rs"
+default-run = "memecam"
+
+[[bin]]
+name = "memecam"
+path = "src/main.rs"
+
+[lib]
+name = "memecam"
+path = "src/lib.rs"
+
+[dependencies]
+eframe = { version = "0.38", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
+egui = { version = "0.38", features = ["monochrome_emoji_fonts"] }
+ort = { version = "=2.0.0-rc.15" }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp"] }
+fast_image_resize = "6"
+lz4_flex = "0.14"
+rfd = "0.17"
+uuid = { version = "1", features = ["v4", "serde"] }
+blake3 = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
+directories = "6"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tracing-appender = "0.2"
+crossbeam-channel = "0.5"
+arc-swap = "1"
+parking_lot = "0.12"
+anyhow = "1"
+thiserror = "2"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+single-instance = "0.3"
+sysinfo = { version = "0.37", default-features = false, features = ["system"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+nokhwa = { version = "0.10", features = ["input-avfoundation"] }
+objc2 = "0.6"
+objc2-foundation = "0.3"
+objc2-av-foundation = { version = "0.3", features = ["objc2-core-media", "objc2-core-video"] }
+objc2-core-media = { version = "0.3", features = ["objc2-core-video"] }
+objc2-core-video = "0.3"
+objc2-core-foundation = "0.3"
+
+[target.'cfg(windows)'.dependencies]
+nokhwa = { version = "0.10", features = ["input-msmf"] }
+libloading = "0.8"
+windows = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_System_Com",
+    "Win32_System_Registry",
+    "Win32_System_LibraryLoader",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_Media_MediaFoundation",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Variant",
+] }
+
+[build-dependencies]
+cmake = "0.1"
+embed-resource = "3"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+opt-level = 3
+panic = "abort"
+strip = "symbols"
+
+[profile.dev.package."*"]
+opt-level = 2
