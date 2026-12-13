@@ -1,140 +1,144 @@
 # MemeCam
 
-Десктопна програма на Rust: бере відео з вебкамери, локально розпізнає **емоції** й **жести**,
-накладає на кадр **мем** і віддає результат як **віртуальну камеру MemeCam** для Google Meet,
-Zoom, Teams тощо. Усе працює офлайн, кадри нікуди не надсилаються.
+A desktop app written in Rust. It takes video from your webcam, recognises **emotions** and
+**hand gestures** locally, overlays a matching **meme** on the frame and exposes the result as a
+**virtual camera called MemeCam** for Google Meet, Zoom, Teams and other apps. Everything runs
+offline; frames never leave your computer.
 
-| Платформа | Роль | Віртуальна камера |
+| Platform | Role | Virtual camera |
 |---|---|---|
-| Windows 10/11 x64 | основна | так (DirectShow, на базі softcam) |
-| macOS 14+ Apple Silicon | розробка й тести | ні, лише вікно прев'ю |
+| Windows 10/11 x64 | main target | yes (DirectShow, based on softcam) |
+| macOS 14+ Apple Silicon | development and testing | no, preview window only |
 
-## Встановлення (Windows)
+The UI is available in English and Ukrainian (switch in the title bar; defaults to the system language).
 
-1. Завантажте `MemeCam-Setup-x64.exe` з GitHub Releases (або артефакт CI) і запустіть.
-   Інсталятор просить права адміністратора, щоб зареєструвати камеру. Інших програм
-   (OBS, Python, VC++ Redistributable) ставити не треба.
-2. **SmartScreen**: інсталятор не підписаний, тож Windows покаже «Windows захистив ваш ПК».
-   Натисніть **«Докладніше» → «Все одно запустити»**.
-3. Запустіть MemeCam (ярлик у меню Пуск).
-4. **Перезапустіть браузер**, у Google Meet відкрийте ⚙ Налаштування → Відео → Камера → **MemeCam**.
-   Те саме в Zoom / Teams.
+## Installation (Windows)
 
-Портативний варіант: `MemeCam-portable-x64.zip`. Розпакуйте, запустіть `install_camera.bat`
-(попросить права адміністратора) і `MemeCam.exe`. Дані зберігаються в `data\` поруч із програмою.
-Видалити камеру можна через `uninstall_camera.bat`.
+1. Download `MemeCam-Setup-x64.exe` from GitHub Releases (or a CI artifact) and run it.
+   The installer asks for administrator rights to register the camera. Nothing else needs to be
+   installed (no OBS, Python or VC++ Redistributable).
+2. **SmartScreen**: the installer is not code-signed, so Windows shows "Windows protected your PC".
+   Click **More info → Run anyway**.
+3. Start MemeCam from the Start menu.
+4. **Restart your browser**, then in Google Meet open ⚙ Settings → Video → Camera → **MemeCam**.
+   The same applies to Zoom and Teams.
 
-Видалення через «Програми та компоненти» прибирає й камеру MemeCam. Налаштування та меми
-лишаються в `%APPDATA%\MemeCam` (можна видалити вручну).
+Portable version: `MemeCam-portable-x64.zip`. Unzip it, run `install_camera.bat` (asks for
+administrator rights) and then `MemeCam.exe`. Data is stored in `data\` next to the app.
+Run `uninstall_camera.bat` to remove the camera.
 
-### Відомі обмеження
+Uninstalling via "Apps & features" also removes the MemeCam camera. Settings and memes stay in
+`%APPDATA%\MemeCam` (delete the folder manually if you want them gone).
 
-- **Дзеркало в Meet.** Meet показує *вам* ваше прев'ю дзеркально, тож текст на мемі у вас
-  виглядає навпаки, хоча співрозмовники бачать нормально. Опція «Дзеркалити вихід» є в сайдбарі.
-- **Звук із відео-мемів ігнорується**: віртуальна камера передає лише відео.
-- **Windows N/KN** без Media Feature Pack не мають Media Foundation: відео-меми і веб-камера
-  через MSMF не працюватимуть, програма покаже посилання на пакет. Фото й GIF працюють.
-- WebM/AVI/MKV залежать від системних кодеків. Якщо файл не відкривається, конвертуйте в MP4 (H.264).
-- На macOS віртуальної камери немає (потрібне підписане CoreMediaIO-розширення), лише прев'ю.
+### Known limitations
 
-## Як користуватися
+- **Mirroring in Meet.** Meet shows *your own* self-view mirrored, so meme captions look reversed
+  to you while everyone else sees them correctly. There is a "Mirror output" option in the settings.
+- **Audio from video memes is ignored**: the virtual camera carries video only.
+- **Windows N/KN** editions without the Media Feature Pack lack Media Foundation: video memes and
+  the MSMF webcam backend won't work, and the app shows a link to the pack. Images and GIFs work.
+- WebM/AVI/MKV depend on the codecs installed in the system. If a file doesn't open, convert it to MP4 (H.264).
+- macOS has no virtual camera (that would require a signed CoreMediaIO extension), only the preview.
 
-- **Авто / Ручний** (`A` / `M`) — панель під прев'ю. В авто мем підбирається за розпізнаною емоцією
-  чи жестом (жести мають пріоритет). У ручному режимі в ефір іде вибрана емоція.
-- **Таб «Меми»**: картки емоцій і жестів. Клік по назві — ця емоція в ефірі; клік по мініатюрі —
-  зробити мем основним для емоції; «+» — додати мем саме для неї. Правий клік по мініатюрі:
-  «Зробити основним», «Тест у камері», «Редагувати…».
-- Клавіші: `1`–`8` емоції/жести (як на картках), `0` без мема, `A` авто, `M` ручний,
-  `⌘M` / `Ctrl+M` міні-меню, `Esc` закрити діалог.
-- **Міні-меню** (кнопка «Згорнути в міні-меню» в заголовку, `⌘M` або трей): маленьке вікно поверх
-  усіх програм, зокрема поверх Meet. Показує, що розпізнано, і що в ефірі; ▾ розгортає сітку
-  швидкого вибору, ⤢ повертає головне вікно. Перетягується за ⋮⋮, позиція запам'ятовується.
-- **Таб «Камера і детектори»**: вибір камери, детектори, «Емоція на відео», «Рамки на прев'ю»,
-  чутливість; нижче — вигляд мема, додаткові параметри, бібліотека (експорт/імпорт, розширений редактор).
-- Мова інтерфейсу: перемикач УКР / EN у заголовку (за замовчуванням — мова системи).
-- Своя гаряча клавіша мема з Ctrl/Alt/Shift працює й тоді, коли активний браузер.
+## Usage
 
-### Свої меми
+- **Auto / Manual** (`A` / `M`), in the bar under the preview. In Auto mode the meme follows the
+  detected emotion or gesture (gestures take priority). In Manual mode the emotion you pick goes on air.
+- **Memes tab**: one card per emotion and gesture. Click the name to put that emotion on air; click
+  a thumbnail to make it the primary meme for that emotion; "+" adds a meme for it. Right-click a
+  thumbnail for "Make primary", "Test on camera" and "Edit…".
+- Keys: `1`–`8` emotions/gestures (as shown on the cards), `0` no meme, `A` auto, `M` manual,
+  `⌘M` / `Ctrl+M` mini menu, `Esc` closes a dialog.
+- **Mini menu** ("Collapse to mini menu" in the title bar, `⌘M`, or the tray icon): a small window
+  that stays on top of all other apps, including Meet. It shows what is detected and what is on air;
+  ▾ expands a quick-pick grid, ⤢ brings back the main window. Drag it by ⋮⋮; its position is remembered.
+- **Camera & detectors tab**: camera selection, detectors, "Emotion on video", "Detection frames",
+  sensitivity; below that, meme appearance, advanced settings and the library (export/import,
+  advanced editor).
+- A meme's own hotkey with Ctrl/Alt/Shift also works while the browser is focused.
 
-«Завантажити свій мем» (або «+» у потрібної емоції) → перетягніть файл чи оберіть його, додайте
-підпис і виберіть емоцію/жест. Можна також перетягнути файли просто у вікно.
-Підтримуються PNG, JPG, WebP, BMP, GIF, анімований WebP, APNG, MP4/MOV/M4V (H.264),
-WebM/AVI/MKV (якщо є системний кодек). Оригінал копіюється в бібліотеку, а для програвання один
-раз будується стиснений кеш-кліп. Під час дзвінка відео не декодується.
+### Your own memes
 
-У розширеному редакторі (правий клік по мініатюрі → «Редагувати…»):
-- **Тригери**: емоція з мінімальною впевненістю, жест, комбо (емоція + жест), «людина вийшла з кадру».
-  Біля кожного тригера є живий індикатор «зараз виконується ✔». Без тригерів мем доступний лише вручну.
-- **Показ**: поки активно / один раз / N секунд / по колу; пріоритет, вага, кулдаун.
-- **Гаряча клавіша**: натисніть комбінацію, конфлікти перевіряються.
-- **Вигляд**: свій кут, розмір і відступ або загальні.
-- **Відео / анімація**: обрізка (таймлайн), швидкість 0.5–2×, хромакей (клікніть по картинці,
-  щоб вибрати колір фону), потім «Застосувати».
-- «Тест» показує мем у камері на 3 с.
+"Upload your meme" (or "+" on an emotion card) → drop or choose a file, add an optional caption and
+pick the emotion or gesture. You can also drop files anywhere on the window.
+Supported formats: PNG, JPG, WebP, BMP, GIF, animated WebP, APNG, MP4/MOV/M4V (H.264) and
+WebM/AVI/MKV (if a system codec is available). The original is copied into the library and a
+compressed clip cache is built once for playback, so no video is decoded during a call.
 
-Перенесення бібліотеки на інший комп'ютер: «Додатково» → «Експортувати бібліотеку…» (`.memecam`),
-на іншому комп'ютері «Імпортувати бібліотеку…» (злиття без дублікатів або заміна).
+The advanced editor (right-click a thumbnail → "Edit…") offers:
+- **Triggers**: emotion with a minimum confidence, gesture, combo (emotion + gesture), "person left
+  the frame". Each trigger has a live "active now ✔" indicator. A meme without triggers is manual-only.
+- **Playback**: while active / once / N seconds / loop; priority, weight, cooldown.
+- **Hotkey**: press a key combination; conflicts are checked.
+- **Appearance**: own corner, size and margin, or the global ones.
+- **Video / animation**: trimming (timeline), speed 0.5–2×, chroma key (click the picture to pick
+  the background colour), then "Apply".
+- "Test" shows the meme on the camera for 3 seconds.
 
-## Збірка
+To move the library to another computer: Advanced → "Export library…" (`.memecam` file), then
+"Import library…" on the other computer (merge without duplicates, or replace).
 
-Потрібні Rust stable (1.88+) і доступ до інтернету для першої збірки (`ort` завантажує ONNX Runtime).
+## Building
 
-### macOS (Apple Silicon, розробка)
+Requires stable Rust (1.88+) and internet access for the first build (`ort` downloads ONNX Runtime).
+
+### macOS (Apple Silicon, development)
 
 ```bash
-./scripts/fetch_models.sh                # моделі долоні/руки (+ перевірка SHA-256)
-cargo run --release                      # з камерою
-cargo run --release -- --input test.mp4  # з файлу: відео, фото або папка з фото
+./scripts/fetch_models.sh                # palm/hand models (SHA-256 verified)
+cargo run --release                      # with a camera
+cargo run --release -- --input test.mp4  # from a file: video, image or a folder of images
 cargo test
 ./scripts/bundle_macos.sh                # dist/MemeCam.app
 ```
 
-Дозвіл на камеру: при `cargo run` з терміналу macOS питає дозвіл **для термінала**
-(Системні параметри → Конфіденційність і безпека → Камера). Це нормально. `MemeCam.app` має
-власний `NSCameraUsageDescription`.
+Camera permission: with `cargo run` from a terminal, macOS asks for permission **for the terminal
+app** (System Settings → Privacy & Security → Camera). That is expected. `MemeCam.app` has its own
+`NSCameraUsageDescription`.
 
 ### Windows x64
 
-Потрібні Visual Studio 2022 Build Tools (C++ і Windows SDK), CMake (ставиться з VS) і
-[Inno Setup 6](https://jrsoftware.org/isinfo.php) для інсталятора.
+Requires Visual Studio 2022 Build Tools (C++ and Windows SDK), CMake (installed with VS) and
+[Inno Setup 6](https://jrsoftware.org/isinfo.php) for the installer.
 
 ```powershell
 .\scripts\fetch_models.ps1
-cargo build --release          # також збирає target\release\memecam_cam.dll (softcam)
+cargo build --release          # also builds target\release\memecam_cam.dll (softcam)
 cargo test --release
-.\scripts\package_windows.ps1  # dist\MemeCam-Setup-x64.exe і dist\MemeCam-portable-x64.zip
+.\scripts\package_windows.ps1  # dist\MemeCam-Setup-x64.exe and dist\MemeCam-portable-x64.zip
 ```
 
-Для розробки без інсталятора: зареєструйте камеру з `target\release` командою
-`regsvr32 memecam_cam.dll` (від адміністратора) або кнопкою «Встановити» в сайдбарі.
+For development without the installer, register the camera from `target\release` with
+`regsvr32 memecam_cam.dll` (as administrator) or the "Install" button in the settings.
 
-Крос-компіляція з Mac (`cargo xwin build --target x86_64-pc-windows-msvc`) **експериментальна і не
-підтримується**: основний шлях для Windows-збірок це CI. Для швидкої перевірки типів з Mac
-достатньо `cargo check --target x86_64-pc-windows-msvc` із заглушкою C-компілятора.
+Cross-compiling from a Mac (`cargo xwin build --target x86_64-pc-windows-msvc`) is
+**experimental and unsupported**; Windows builds are meant to be produced by CI. For a quick type
+check from a Mac, `cargo check --target x86_64-pc-windows-msvc` with a stub C compiler is enough.
 
 ### CI
 
-`.github/workflows/build.yml`: на `macos-14` і `windows-latest` запускає fmt, clippy `-D warnings`,
-тести й release-збірку. Windows-джоба збирає інсталятор і портативний zip. Тег `v*` створює
-GitHub Release з артефактами.
+`.github/workflows/build.yml` runs fmt, clippy `-D warnings`, tests and a release build on
+`macos-14` and `windows-latest`. The Windows job builds the installer and the portable zip.
+Pushing a `v*` tag creates a GitHub Release with the artifacts.
 
-## Структура
+## Project layout
 
 ```
 src/
-  main.rs, app/        egui UI (сайдбар, прев'ю, бібліотека, трей, глобальні клавіші)
+  main.rs, app/        egui UI (sidebar, preview, mini menu, library, tray, global hotkeys)
   config.rs            config.toml
-  pipeline/            потоки захоплення й компоновки, капчер, компоновщик, sinks (прев'ю, softcam)
-  detect/              YuNet, FER+, MediaPipe palm/hand, правила жестів, згладжування, потік інференсу
-  memes/               бібліотека, імпорт, .clip, хромакей, декодери (image / AVFoundation / Media Foundation)
-  selector.rs          вибір мема (чиста логіка)
-assets/                моделі, стартові меми, заглушки
-third_party/softcam    віртуальна камера (MIT), третя сторона
+  pipeline/            capture and compositing threads, capture sources, compositor, sinks (preview, softcam)
+  detect/              YuNet, FER+, MediaPipe palm/hand, gesture rules, smoothing, inference thread
+  memes/               library, import, .clip cache, chroma key, decoders (image / AVFoundation / Media Foundation)
+  selector.rs          meme selection (pure logic)
+assets/                models, starter memes, placeholders, fonts
+third_party/softcam    virtual camera (MIT), third-party code
 ```
 
-Дані: `%APPDATA%\MemeCam` / `~/Library/Application Support/MemeCam` (`config.toml`,
-`memes/`, `logs/`). Раз на 10 с у лог пишеться середній час кожного етапу, FPS, CPU і RAM.
-`memecam --bench-overlay` запускає швидкий бенчмарк компоновки без камери.
+Data lives in `%APPDATA%\MemeCam` / `~/Library/Application Support/MemeCam` (`config.toml`,
+`memes/`, `logs/`). Every 10 seconds the log records the average time of each stage, FPS, CPU and RAM.
+`memecam --bench-overlay` runs a quick compositing benchmark without a camera.
 
-Документи: [DECISIONS.md](DECISIONS.md) (рішення й відхилення від ТЗ),
-[TESTING.md](TESTING.md) (ручний чекліст для Windows), [assets/models/LICENSES.md](assets/models/LICENSES.md).
+More documents: [DECISIONS.md](DECISIONS.md) (design decisions and deviations from the spec, in
+Ukrainian), [TESTING.md](TESTING.md) (manual Windows checklist, in Ukrainian),
+[assets/models/LICENSES.md](assets/models/LICENSES.md) (model and asset licences).
