@@ -128,7 +128,7 @@ unsafe fn current_format(
         .GetBlob(&MF_MT_MINIMUM_DISPLAY_APERTURE, &mut blob, None)
         .ok()
         .and_then(|_| parse_aperture(&blob, width, height));
-    let crop = aperture.unwrap_or_else(|| match fallback {
+    let crop = aperture.unwrap_or(match fallback {
         Some((w, h)) if w > 0 && h > 0 && w <= width && h <= height => Crop {
             x: 0,
             y: 0,
