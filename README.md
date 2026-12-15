@@ -103,7 +103,7 @@ app** (System Settings → Privacy & Security → Camera). That is expected. `Me
 
 ```bash
 ./scripts/build_ort_macos_x64.sh
-export ORT_LIB_LOCATION="$PWD/third_party/onnxruntime/build/MacOS/Release"
+export ORT_LIB_LOCATION="$PWD/third_party/onnxruntime/dist"
 ./scripts/fetch_models.sh
 cargo run --release
 ```

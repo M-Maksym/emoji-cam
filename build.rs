@@ -102,10 +102,14 @@ fn windows_build() {
         .build();
 
     let dll = dst.join("bin").join("memecam_cam.dll");
-    // Place the DLL next to the executable (target/<profile>/).
+    // Place the DLL next to the executable (target/<profile>/). OUT_DIR is
+    // target/<profile>/build/memecam-<hash>/out in the old Cargo layout and
+    // target/<profile>/build/memecam/<hash>/out in the new one, so look for
+    // the `build` directory instead of counting levels.
     let profile_dir = out
         .ancestors()
-        .nth(3)
+        .find(|p| p.file_name().is_some_and(|n| n == "build"))
+        .and_then(Path::parent)
         .expect("target profile dir")
         .to_path_buf();
     std::fs::copy(&dll, profile_dir.join("memecam_cam.dll")).expect("copy memecam_cam.dll");

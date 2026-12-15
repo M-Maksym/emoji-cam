@@ -42,13 +42,17 @@ jobs:
     timeout-minutes: 240
     env:
       MACOSX_DEPLOYMENT_TARGET: "14.0"
-      ORT_LIB_LOCATION: ${{ github.workspace }}/third_party/onnxruntime/build/MacOS/Release
+      ORT_LIB_LOCATION: ${{ github.workspace }}/third_party/onnxruntime/dist
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+      # ort-sys embeds libonnxruntime.a in its rlib and does not notice when the
+      # file changes, so tie the target cache to the ORT build script.
       - uses: Swatinem/rust-cache@v2
+        with:
+          key: ort-${{ hashFiles('scripts/build_ort_macos_x64.sh') }}
       - uses: actions/cache@v4
         with:
           path: |
@@ -58,7 +62,7 @@ jobs:
       # ort has no prebuilt ONNX Runtime for x86_64-apple-darwin: build it once, then cache.
       - uses: actions/cache@v4
         with:
-          path: third_party/onnxruntime/build/MacOS/Release
+          path: third_party/onnxruntime/dist
           key: ort-macos-x64-${{ hashFiles('scripts/build_ort_macos_x64.sh') }}
       - run: ./scripts/build_ort_macos_x64.sh
       - run: ./scripts/fetch_models.sh
