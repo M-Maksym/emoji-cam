@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Build dist/MemeCam.app (development build for Apple Silicon; no virtual camera on macOS).
+# Build dist/MemeCam.app for the host architecture (no virtual camera on macOS).
 #   ./scripts/fetch_models.sh && ./scripts/bundle_macos.sh
+# Intel Macs: run ./scripts/build_ort_macos_x64.sh first and export ORT_LIB_LOCATION.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 cargo build --release

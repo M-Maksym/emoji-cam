@@ -7,3 +7,6 @@
 /dist
 *.memecam.tmp
 .DS_Store
+
+# ONNX Runtime source build (Intel macOS, scripts/build_ort_macos_x64.sh)
+/third_party/onnxruntime/

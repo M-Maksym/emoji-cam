@@ -64,17 +64,53 @@ impl Drop for MfSession {
 
 const VIDEO_STREAM: u32 = MF_SOURCE_READER_FIRST_VIDEO_STREAM.0 as u32;
 
+/// Decoder output layout. `width`/`height` are the buffer (coded) size, which
+/// for H.264 is padded to a multiple of 16 (e.g. 640×368 for a 640×360 video);
+/// `crop` is the visible area inside it.
 struct Format {
     width: u32,
     height: u32,
     stride: i32,
+    crop: Crop,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Crop {
+    x: u32,
+    y: u32,
+    width: u32,
+    height: u32,
+}
+
+/// Visible area from `MF_MT_MINIMUM_DISPLAY_APERTURE` (an `MFVideoArea` blob:
+/// OffsetX {fract u16, value i16}, OffsetY {…}, Area {cx i32, cy i32}).
+fn parse_aperture(blob: &[u8; 16], width: u32, height: u32) -> Option<Crop> {
+    let i16_at = |o: usize| i16::from_le_bytes([blob[o], blob[o + 1]]);
+    let i32_at = |o: usize| i32::from_le_bytes([blob[o], blob[o + 1], blob[o + 2], blob[o + 3]]);
+    let (x, y) = (i16_at(2), i16_at(6));
+    let (cx, cy) = (i32_at(8), i32_at(12));
+    if x < 0 || y < 0 || cx <= 0 || cy <= 0 {
+        return None;
+    }
+    let crop = Crop {
+        x: x as u32,
+        y: y as u32,
+        width: cx as u32,
+        height: cy as u32,
+    };
+    (crop.x + crop.width <= width && crop.y + crop.height <= height).then_some(crop)
 }
 
 fn mf_err(ctx: &str) -> impl Fn(windows::core::Error) -> DecodeError + '_ {
     move |e| DecodeError::Unsupported(format!("{ctx}: {}", e.message()))
 }
 
-unsafe fn current_format(reader: &IMFSourceReader) -> Result<Format, DecodeError> {
+/// `fallback` is the size reported when the stream was opened; used as the
+/// visible area when the decoder pads the buffer but sets no display aperture.
+unsafe fn current_format(
+    reader: &IMFSourceReader,
+    fallback: Option<(u32, u32)>,
+) -> Result<Format, DecodeError> {
     let mt = reader
         .GetCurrentMediaType(VIDEO_STREAM)
         .map_err(mf_err("GetCurrentMediaType"))?;
@@ -87,10 +123,30 @@ unsafe fn current_format(reader: &IMFSourceReader) -> Result<Format, DecodeError
         .GetUINT32(&MF_MT_DEFAULT_STRIDE)
         .map(|s| s as i32)
         .unwrap_or((width * 4) as i32);
+    let mut blob = [0u8; 16];
+    let aperture = mt
+        .GetBlob(&MF_MT_MINIMUM_DISPLAY_APERTURE, &mut blob, None)
+        .ok()
+        .and_then(|_| parse_aperture(&blob, width, height));
+    let crop = aperture.unwrap_or_else(|| match fallback {
+        Some((w, h)) if w > 0 && h > 0 && w <= width && h <= height => Crop {
+            x: 0,
+            y: 0,
+            width: w,
+            height: h,
+        },
+        _ => Crop {
+            x: 0,
+            y: 0,
+            width,
+            height,
+        },
+    });
     Ok(Format {
         width,
         height,
         stride,
+        crop,
     })
 }
 
@@ -120,7 +176,7 @@ unsafe fn open_reader(path: &Path) -> Result<(IMFSourceReader, VideoMeta), Decod
     reader
         .SetCurrentMediaType(VIDEO_STREAM, None, &mt)
         .map_err(mf_err("codec does not support RGB32 output"))?;
-    let fmt = current_format(&reader)?;
+    let fmt = current_format(&reader, None)?;
     let fps = reader
         .GetCurrentMediaType(VIDEO_STREAM)
         .and_then(|t| t.GetUINT64(&MF_MT_FRAME_RATE))
@@ -142,8 +198,8 @@ unsafe fn open_reader(path: &Path) -> Result<(IMFSourceReader, VideoMeta), Decod
     Ok((
         reader,
         VideoMeta {
-            width: fmt.width,
-            height: fmt.height,
+            width: fmt.crop.width,
+            height: fmt.crop.height,
             duration_ms,
             fps,
         },
@@ -172,9 +228,10 @@ impl VideoDecoder for MfDecoder {
                     .SetCurrentPosition(&GUID::zeroed(), &pos)
                     .map_err(mf_err("seek"))?;
             }
-            let mut fmt = current_format(&reader)?;
+            let visible = Some((meta.width, meta.height));
+            let mut fmt = current_format(&reader, visible)?;
             let mut rgba = Vec::new();
-            let mut flipped = Vec::new();
+            let mut packed = Vec::new();
             loop {
                 let mut flags = 0u32;
                 let mut ts = 0i64;
@@ -190,7 +247,7 @@ impl VideoDecoder for MfDecoder {
                     )
                     .map_err(|e| DecodeError::Decode(e.message().to_string()))?;
                 if flags & MF_SOURCE_READERF_CURRENTMEDIATYPECHANGED.0 as u32 != 0 {
-                    fmt = current_format(&reader)?;
+                    fmt = current_format(&reader, visible)?;
                 }
                 if flags & MF_SOURCE_READERF_ENDOFSTREAM.0 as u32 != 0 {
                     break;
@@ -214,32 +271,66 @@ impl VideoDecoder for MfDecoder {
                     .Lock(&mut ptr, None, Some(&mut len))
                     .map_err(|e| DecodeError::Decode(e.message().to_string()))?;
                 let (w, h) = (fmt.width as usize, fmt.height as usize);
+                let c = fmt.crop;
                 let abs_stride = (fmt.stride.unsigned_abs() as usize).max(w * 4);
                 let ok = !ptr.is_null() && h > 0 && (len as usize) >= abs_stride * (h - 1) + w * 4;
                 if ok {
                     let data = std::slice::from_raw_parts(ptr, len as usize);
-                    if fmt.stride < 0 {
-                        // Bottom-up: flip rows into a top-down buffer.
-                        flipped.resize(abs_stride * h, 0);
-                        for y in 0..h {
-                            let src =
-                                &data[(h - 1 - y) * abs_stride..(h - 1 - y) * abs_stride + w * 4];
-                            flipped[y * abs_stride..y * abs_stride + w * 4].copy_from_slice(src);
-                        }
-                        bgra_to_rgba(&flipped, w, h, abs_stride, &mut rgba);
-                    } else {
-                        bgra_to_rgba(data, w, h, abs_stride, &mut rgba);
+                    // Copy the visible rows top-down into a packed BGRA buffer
+                    // (bottom-up buffers have a negative stride).
+                    let row_bytes = c.width as usize * 4;
+                    packed.resize(row_bytes * c.height as usize, 0);
+                    for y in 0..c.height as usize {
+                        let sy = c.y as usize + y;
+                        let src_row = if fmt.stride < 0 { h - 1 - sy } else { sy };
+                        let off = src_row * abs_stride + c.x as usize * 4;
+                        packed[y * row_bytes..(y + 1) * row_bytes]
+                            .copy_from_slice(&data[off..off + row_bytes]);
                     }
+                    bgra_to_rgba(
+                        &packed,
+                        c.width as usize,
+                        c.height as usize,
+                        row_bytes,
+                        &mut rgba,
+                    );
                 }
                 let _ = buffer.Unlock();
                 if !ok {
                     return Err(DecodeError::Decode("unexpected buffer size".into()));
                 }
-                if !sink(pts_ms, &rgba, fmt.width, fmt.height) {
+                if !sink(pts_ms, &rgba, fmt.crop.width, fmt.crop.height) {
                     break;
                 }
             }
             Ok(meta)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn blob(x: i16, y: i16, cx: i32, cy: i32) -> [u8; 16] {
+        let mut b = [0u8; 16];
+        b[2..4].copy_from_slice(&x.to_le_bytes());
+        b[6..8].copy_from_slice(&y.to_le_bytes());
+        b[8..12].copy_from_slice(&cx.to_le_bytes());
+        b[12..16].copy_from_slice(&cy.to_le_bytes());
+        b
+    }
+
+    #[test]
+    fn aperture_crops_padded_h264_frame() {
+        let c = parse_aperture(&blob(0, 0, 640, 360), 640, 368).unwrap();
+        assert_eq!((c.x, c.y, c.width, c.height), (0, 0, 640, 360));
+    }
+
+    #[test]
+    fn aperture_out_of_bounds_is_ignored() {
+        assert!(parse_aperture(&blob(0, 10, 640, 360), 640, 368).is_none());
+        assert!(parse_aperture(&blob(0, 0, 0, 360), 640, 368).is_none());
+        assert!(parse_aperture(&blob(-1, 0, 640, 360), 640, 368).is_none());
     }
 }

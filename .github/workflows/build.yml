@@ -36,6 +36,41 @@ jobs:
           name: MemeCam-macos-arm64
           path: dist/MemeCam-macos-arm64.zip
 
+  macos-x64:
+    name: macOS x64 (Intel)
+    runs-on: macos-15-intel
+    timeout-minutes: 240
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "14.0"
+      ORT_LIB_LOCATION: ${{ github.workspace }}/third_party/onnxruntime/build/MacOS/Release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
+        with:
+          path: |
+            assets/models/palm_detection_mediapipe_2023feb.onnx
+            assets/models/handpose_estimation_mediapipe_2023feb.onnx
+          key: models-${{ hashFiles('scripts/fetch_models.sh') }}
+      # ort has no prebuilt ONNX Runtime for x86_64-apple-darwin: build it once, then cache.
+      - uses: actions/cache@v4
+        with:
+          path: third_party/onnxruntime/build/MacOS/Release
+          key: ort-macos-x64-${{ hashFiles('scripts/build_ort_macos_x64.sh') }}
+      - run: ./scripts/build_ort_macos_x64.sh
+      - run: ./scripts/fetch_models.sh
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test --release
+      - run: ./scripts/bundle_macos.sh
+      - run: cd dist && ditto -c -k --keepParent MemeCam.app MemeCam-macos-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MemeCam-macos-x64
+          path: dist/MemeCam-macos-x64.zip
+
   windows:
     name: Windows x64
     runs-on: windows-latest
@@ -76,7 +111,7 @@ jobs:
   release:
     name: GitHub Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [macos, windows]
+    needs: [macos, macos-x64, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -90,3 +125,4 @@ jobs:
             artifacts/MemeCam-windows-x64/MemeCam-Setup-x64.exe
             artifacts/MemeCam-windows-x64/MemeCam-portable-x64.zip
             artifacts/MemeCam-macos-arm64/MemeCam-macos-arm64.zip
+            artifacts/MemeCam-macos-x64/MemeCam-macos-x64.zip
