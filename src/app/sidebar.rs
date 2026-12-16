@@ -633,7 +633,8 @@ impl MemeCamApp {
             .default_open(false)
             .show(ui, |ui| {
                 let o = &mut self.config.overlay;
-                egui::ComboBox::from_label(t.corner)
+                ui.label(t.corner);
+                egui::ComboBox::from_id_salt("overlay_corner")
                     .selected_text(corner_name(o.corner))
                     .show_ui(ui, |ui| {
                         for c in Corner::ALL {
@@ -642,20 +643,18 @@ impl MemeCamApp {
                                 .changed();
                         }
                     });
-                changed |= ui
-                    .add(
-                        egui::Slider::new(&mut o.size_pct, 5.0..=80.0)
-                            .text(t.size)
-                            .integer(),
-                    )
-                    .changed();
-                changed |= ui
-                    .add(
-                        egui::Slider::new(&mut o.margin_pct, 0.0..=20.0)
-                            .text(t.margin)
-                            .integer(),
-                    )
-                    .changed();
+                changed |= labeled_slider(
+                    ui,
+                    t.size,
+                    egui::Slider::new(&mut o.size_pct, 5.0..=80.0).integer(),
+                )
+                .changed();
+                changed |= labeled_slider(
+                    ui,
+                    t.margin,
+                    egui::Slider::new(&mut o.margin_pct, 0.0..=20.0).integer(),
+                )
+                .changed();
                 let mut fade = o.fade_ms > 0;
                 if ui.checkbox(&mut fade, t.fade).changed() {
                     o.fade_ms = if fade { 150 } else { 0 };
@@ -681,45 +680,47 @@ impl MemeCamApp {
             .default_open(false)
             .show(ui, |ui| {
                 let d = &mut self.config.detection;
-                changed |= ui
-                    .add(egui::Slider::new(&mut d.switch_margin, 0.0..=0.5).text(t.switch_margin))
-                    .changed();
-                changed |= ui
-                    .add(
-                        egui::Slider::new(&mut d.min_display_ms, 0..=5000)
-                            .step_by(100.0)
-                            .text(t.min_display),
-                    )
-                    .changed();
-                changed |= ui
-                    .add(
-                        egui::Slider::new(&mut d.gesture_hold_ms, 0..=2000)
-                            .step_by(50.0)
-                            .text(t.gesture_hold),
-                    )
-                    .changed();
-                changed |= ui
-                    .add(
-                        egui::Slider::new(&mut d.no_face_hold_ms, 200..=10000)
-                            .step_by(100.0)
-                            .text(t.no_face_hold),
-                    )
-                    .changed();
-                changed |= ui
-                    .add(egui::Slider::new(&mut d.rate_hz, 2..=15).text(t.rate))
-                    .changed();
-                changed |= ui
-                    .add(egui::Slider::new(&mut d.smoothing_window, 1..=15).text(t.smoothing))
-                    .changed();
-                changed |= ui
-                    .add(
-                        egui::Slider::new(&mut d.analysis_width, 160..=1280)
-                            .step_by(32.0)
-                            .text(t.analysis_width),
-                    )
-                    .changed();
+                changed |= labeled_slider(
+                    ui,
+                    t.switch_margin,
+                    egui::Slider::new(&mut d.switch_margin, 0.0..=0.5),
+                )
+                .changed();
+                changed |= labeled_slider(
+                    ui,
+                    t.min_display,
+                    egui::Slider::new(&mut d.min_display_ms, 0..=5000).step_by(100.0),
+                )
+                .changed();
+                changed |= labeled_slider(
+                    ui,
+                    t.gesture_hold,
+                    egui::Slider::new(&mut d.gesture_hold_ms, 0..=2000).step_by(50.0),
+                )
+                .changed();
+                changed |= labeled_slider(
+                    ui,
+                    t.no_face_hold,
+                    egui::Slider::new(&mut d.no_face_hold_ms, 200..=10000).step_by(100.0),
+                )
+                .changed();
+                changed |=
+                    labeled_slider(ui, t.rate, egui::Slider::new(&mut d.rate_hz, 2..=15)).changed();
+                changed |= labeled_slider(
+                    ui,
+                    t.smoothing,
+                    egui::Slider::new(&mut d.smoothing_window, 1..=15),
+                )
+                .changed();
+                changed |= labeled_slider(
+                    ui,
+                    t.analysis_width,
+                    egui::Slider::new(&mut d.analysis_width, 160..=1280).step_by(32.0),
+                )
+                .changed();
                 let res = (self.config.output_width, self.config.output_height);
-                egui::ComboBox::from_label(t.resolution)
+                ui.label(t.resolution);
+                egui::ComboBox::from_id_salt("output_resolution")
                     .selected_text(format!("{}×{}", res.0, res.1))
                     .show_ui(ui, |ui| {
                         for (w, h) in [(1280u32, 720u32), (640, 480), (640, 360)] {
@@ -733,12 +734,12 @@ impl MemeCamApp {
                             }
                         }
                     });
-                changed |= ui
-                    .add(
-                        egui::Slider::new(&mut self.config.output_fps, 10..=30)
-                            .text(t.output_fps_label),
-                    )
-                    .changed();
+                changed |= labeled_slider(
+                    ui,
+                    t.output_fps_label,
+                    egui::Slider::new(&mut self.config.output_fps, 10..=30),
+                )
+                .changed();
                 if cfg!(any(windows, target_os = "macos")) {
                     changed |= ui
                         .checkbox(&mut self.config.global_hotkeys, t.global_hotkeys)
@@ -747,22 +748,30 @@ impl MemeCamApp {
                 ui.separator();
                 ui.label(RichText::new(t.lib_limits).font(font(13.0, W::Medium)));
                 let l = &mut self.config.library;
-                changed |= ui
-                    .add(egui::Slider::new(&mut l.max_import_mb, 10..=1000).text(t.max_import))
-                    .changed();
-                changed |= ui
-                    .add(
-                        egui::Slider::new(&mut l.max_clip_side_px, 160..=720)
-                            .step_by(16.0)
-                            .text(t.clip_side),
-                    )
-                    .changed();
-                changed |= ui
-                    .add(egui::Slider::new(&mut l.max_clip_fps, 5..=30).text(t.clip_fps))
-                    .changed();
-                changed |= ui
-                    .add(egui::Slider::new(&mut l.max_clip_seconds, 2..=30).text(t.clip_seconds))
-                    .changed();
+                changed |= labeled_slider(
+                    ui,
+                    t.max_import,
+                    egui::Slider::new(&mut l.max_import_mb, 10..=1000),
+                )
+                .changed();
+                changed |= labeled_slider(
+                    ui,
+                    t.clip_side,
+                    egui::Slider::new(&mut l.max_clip_side_px, 160..=720).step_by(16.0),
+                )
+                .changed();
+                changed |= labeled_slider(
+                    ui,
+                    t.clip_fps,
+                    egui::Slider::new(&mut l.max_clip_fps, 5..=30),
+                )
+                .changed();
+                changed |= labeled_slider(
+                    ui,
+                    t.clip_seconds,
+                    egui::Slider::new(&mut l.max_clip_seconds, 2..=30),
+                )
+                .changed();
                 rebuild = ui.button(t.rebuild_cache).clicked();
             });
 
@@ -852,6 +861,23 @@ impl MemeCamApp {
 }
 
 /// Dashed "+" tile ("Додати" under the plus when the category is empty).
+/// Slider with its label on a row above and the track filling the panel width,
+/// so long labels never push the sidebar wider than the window.
+fn labeled_slider(ui: &mut Ui, label: &str, slider: egui::Slider) -> egui::Response {
+    ui.add_space(4.0);
+    ui.label(
+        RichText::new(label)
+            .font(font(13.0, W::Regular))
+            .color(theme::TEXT_2),
+    );
+    let old = ui.spacing().slider_width;
+    // Leave room for the value box next to the track.
+    ui.spacing_mut().slider_width = (ui.available_width() - 72.0).max(60.0);
+    let r = ui.add(slider);
+    ui.spacing_mut().slider_width = old;
+    r
+}
+
 pub(super) fn add_tile(ui: &mut Ui, size: f32, with_label: bool) -> egui::Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(size), Sense::click());
     let hovered = resp.hovered();

@@ -162,6 +162,22 @@ mod nokhwa_source {
                 .map_err(|e| CaptureError::Disconnected(e.to_string()))?;
             let res = buf.resolution();
             out.reshape(res.width(), res.height());
+            if buf.source_frame_format() == FrameFormat::YUYV {
+                // Some AVFoundation cameras (e.g. FaceTime HD on Intel Macs) hand
+                // out YUYV buffers with trailing padding (an extra row), which
+                // nokhwa's size check rejects. Decode only the visible pixels.
+                let need = res.width() as usize * res.height() as usize * 2;
+                let data = buf.buffer();
+                if data.len() < need {
+                    return Err(CaptureError::Other(format!(
+                        "short YUYV frame: {} < {need} bytes",
+                        data.len()
+                    )));
+                }
+                nokhwa::utils::buf_yuyv422_to_rgb(&data[..need], &mut out.data, false)
+                    .map_err(|e| CaptureError::Other(e.to_string()))?;
+                return Ok(());
+            }
             buf.decode_image_to_buffer::<RgbFormat>(&mut out.data)
                 .map_err(|e| CaptureError::Other(e.to_string()))?;
             Ok(())

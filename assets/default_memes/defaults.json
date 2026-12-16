@@ -2,8 +2,142 @@
   "version": 1,
   "memes": [
     {
+      "file": "happy.mp4",
+      "name": "Happy",
+      "triggers": [
+        {
+          "type": "emotion",
+          "emotion": "happy",
+          "min_confidence": 0.6
+        }
+      ],
+      "video": {
+        "trim_start_ms": 0,
+        "trim_end_ms": 2860,
+        "speed": 1.0,
+        "chroma_key": null
+      }
+    },
+    {
+      "file": "sad.mp4",
+      "name": "Sad",
+      "triggers": [
+        {
+          "type": "emotion",
+          "emotion": "sad",
+          "min_confidence": 0.6
+        }
+      ],
+      "video": {
+        "trim_start_ms": 0,
+        "trim_end_ms": 3010,
+        "speed": 1.0,
+        "chroma_key": null
+      }
+    },
+    {
+      "file": "angry.webp",
+      "name": "Angry",
+      "triggers": [
+        {
+          "type": "emotion",
+          "emotion": "angry",
+          "min_confidence": 0.6
+        }
+      ]
+    },
+    {
+      "file": "surprised.mp4",
+      "name": "Wow",
+      "triggers": [
+        {
+          "type": "emotion",
+          "emotion": "surprised",
+          "min_confidence": 0.6
+        }
+      ],
+      "video": {
+        "trim_start_ms": 0,
+        "trim_end_ms": 2130,
+        "speed": 1.0,
+        "chroma_key": null
+      }
+    },
+    {
+      "file": "thumbs_up.webp",
+      "name": "Thumbs up",
+      "triggers": [
+        {
+          "type": "gesture",
+          "gesture": "thumbs_up"
+        }
+      ]
+    },
+    {
+      "file": "thumbs_down.webp",
+      "name": "Thumbs down",
+      "triggers": [
+        {
+          "type": "gesture",
+          "gesture": "thumbs_down"
+        }
+      ]
+    },
+    {
+      "file": "open_palm.mp4",
+      "name": "Hi",
+      "triggers": [
+        {
+          "type": "gesture",
+          "gesture": "open_palm"
+        }
+      ],
+      "video": {
+        "trim_start_ms": 0,
+        "trim_end_ms": 240,
+        "speed": 1.0,
+        "chroma_key": null
+      }
+    },
+    {
+      "file": "peace.mp4",
+      "name": "Peace",
+      "triggers": [
+        {
+          "type": "gesture",
+          "gesture": "peace"
+        }
+      ],
+      "video": {
+        "trim_start_ms": 0,
+        "trim_end_ms": 360,
+        "speed": 1.0,
+        "chroma_key": null
+      }
+    },
+    {
+      "file": "fist.webp",
+      "name": "Punch",
+      "triggers": [
+        {
+          "type": "gesture",
+          "gesture": "fist"
+        }
+      ]
+    },
+    {
+      "file": "heart.webp",
+      "name": "Heart",
+      "triggers": [
+        {
+          "type": "gesture",
+          "gesture": "heart"
+        }
+      ]
+    },
+    {
       "file": "happy.png",
-      "name": "Радість",
+      "name": "Joy",
       "triggers": [
         {
           "type": "emotion",
@@ -14,7 +148,7 @@
     },
     {
       "file": "sad.png",
-      "name": "Сум",
+      "name": "Sadness",
       "triggers": [
         {
           "type": "emotion",
@@ -25,7 +159,7 @@
     },
     {
       "file": "angry.png",
-      "name": "Злість",
+      "name": "Anger",
       "triggers": [
         {
           "type": "emotion",
@@ -36,7 +170,7 @@
     },
     {
       "file": "thumbs_up.png",
-      "name": "Лайк",
+      "name": "Like",
       "triggers": [
         {
           "type": "gesture",
@@ -46,7 +180,7 @@
     },
     {
       "file": "thumbs_down.png",
-      "name": "Дизлайк",
+      "name": "Dislike",
       "triggers": [
         {
           "type": "gesture",
@@ -56,7 +190,7 @@
     },
     {
       "file": "peace.png",
-      "name": "Мир",
+      "name": "Peace sign",
       "triggers": [
         {
           "type": "gesture",
@@ -66,7 +200,7 @@
     },
     {
       "file": "fist.png",
-      "name": "Тримаємось",
+      "name": "Stay strong",
       "triggers": [
         {
           "type": "gesture",
@@ -76,7 +210,7 @@
     },
     {
       "file": "ok.png",
-      "name": "Все ок",
+      "name": "All good",
       "triggers": [
         {
           "type": "gesture",
@@ -86,7 +220,7 @@
     },
     {
       "file": "heart.png",
-      "name": "Серце",
+      "name": "Love",
       "triggers": [
         {
           "type": "gesture",
@@ -96,7 +230,7 @@
     },
     {
       "file": "brb.png",
-      "name": "Зараз повернусь",
+      "name": "Be right back",
       "triggers": [
         {
           "type": "no_face"
@@ -105,7 +239,7 @@
     },
     {
       "file": "surprised.gif",
-      "name": "Здивування",
+      "name": "Surprise",
       "triggers": [
         {
           "type": "emotion",
@@ -116,7 +250,7 @@
     },
     {
       "file": "open_palm.gif",
-      "name": "Привіт",
+      "name": "Hello",
       "triggers": [
         {
           "type": "gesture",
@@ -126,7 +260,7 @@
     },
     {
       "file": "party.png",
-      "name": "Свято",
+      "name": "Party",
       "triggers": []
     }
   ]

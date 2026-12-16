@@ -6,11 +6,12 @@
 
 Outputs (committed to the repo):
   assets/default_memes/*.png|*.gif + defaults.json  — starter meme set
+  (hand-picked GIF/WebP/MP4 memes listed in MEDIA are committed, not generated)
   assets/ui/starting.png, no_camera.png, camera_lost.png — output placeholders
   assets/icon.png, packaging/windows/memecam.ico     — app icon
 
 Everything is drawn from scratch with the bundled fonts (Ubuntu: Ubuntu Font
-Licence, Noto Emoji: OFL) — no third-party meme images.
+Licence, Noto Emoji: OFL); the MEDIA memes are copied in by hand.
 """
 import json
 import math
@@ -108,27 +109,50 @@ def save_gif(frames, name, ms):
 
 MEMES = [
     # (file, name, emoji, caption, colours, trigger)
-    ("happy.png", "Радість", "😀", "ЯК ЖЕ КЛАСНО!", ((255, 200, 40), (255, 120, 30)), {"type": "emotion", "emotion": "happy", "min_confidence": 0.6}),
-    ("sad.png", "Сум", "😢", "НУ Й НУ...", ((90, 130, 220), (40, 60, 140)), {"type": "emotion", "emotion": "sad", "min_confidence": 0.5}),
-    ("angry.png", "Злість", "😠", "Я СПОКІЙНИЙ!", ((230, 60, 50), (120, 20, 30)), {"type": "emotion", "emotion": "angry", "min_confidence": 0.5}),
-    ("thumbs_up.png", "Лайк", "👍", "ЛАЙК!", ((60, 200, 120), (20, 120, 80)), {"type": "gesture", "gesture": "thumbs_up"}),
-    ("thumbs_down.png", "Дизлайк", "👎", "НЕ ЗАЙШЛО", ((120, 120, 130), (60, 60, 70)), {"type": "gesture", "gesture": "thumbs_down"}),
-    ("peace.png", "Мир", "✌", "МИР ВАМ", ((150, 90, 230), (80, 40, 160)), {"type": "gesture", "gesture": "peace"}),
-    ("fist.png", "Тримаємось", "✊", "ТРИМАЄМОСЬ!", ((240, 140, 40), (170, 60, 20)), {"type": "gesture", "gesture": "fist"}),
-    ("ok.png", "Все ок", "👌", "ВСЕ ОК", ((40, 180, 220), (20, 100, 160)), {"type": "gesture", "gesture": "ok"}),
-    ("heart.png", "Серце", "❤", "ЛЮБЛЮ ВАС!", ((255, 90, 130), (200, 30, 80)), {"type": "gesture", "gesture": "heart"}),
-    ("brb.png", "Зараз повернусь", "🚶", "ЗАРАЗ ПОВЕРНУСЬ", ((70, 70, 90), (30, 30, 45)), {"type": "no_face"}),
+    ("happy.png", "Joy", "😀", "SO GOOD!", ((255, 200, 40), (255, 120, 30)), {"type": "emotion", "emotion": "happy", "min_confidence": 0.6}),
+    ("sad.png", "Sadness", "😢", "OH WELL...", ((90, 130, 220), (40, 60, 140)), {"type": "emotion", "emotion": "sad", "min_confidence": 0.5}),
+    ("angry.png", "Anger", "😠", "I'M CALM!", ((230, 60, 50), (120, 20, 30)), {"type": "emotion", "emotion": "angry", "min_confidence": 0.5}),
+    ("thumbs_up.png", "Like", "👍", "LIKE!", ((60, 200, 120), (20, 120, 80)), {"type": "gesture", "gesture": "thumbs_up"}),
+    ("thumbs_down.png", "Dislike", "👎", "NOPE", ((120, 120, 130), (60, 60, 70)), {"type": "gesture", "gesture": "thumbs_down"}),
+    ("peace.png", "Peace sign", "✌", "PEACE!", ((150, 90, 230), (80, 40, 160)), {"type": "gesture", "gesture": "peace"}),
+    ("fist.png", "Stay strong", "✊", "STAY STRONG!", ((240, 140, 40), (170, 60, 20)), {"type": "gesture", "gesture": "fist"}),
+    ("ok.png", "All good", "👌", "ALL GOOD", ((40, 180, 220), (20, 100, 160)), {"type": "gesture", "gesture": "ok"}),
+    ("heart.png", "Love", "❤", "LOVE YOU ALL!", ((255, 90, 130), (200, 30, 80)), {"type": "gesture", "gesture": "heart"}),
+    ("brb.png", "Be right back", "🚶", "BE RIGHT BACK", ((70, 70, 90), (30, 30, 45)), {"type": "no_face"}),
 ]
 
 ANIMATED = [
-    ("surprised.gif", "Здивування", "😮", "ЩО?!", ((250, 230, 80), (240, 150, 40)), {"type": "emotion", "emotion": "surprised", "min_confidence": 0.5}, "pulse"),
-    ("open_palm.gif", "Привіт", "✋", "ПРИВІТ!", ((255, 170, 190), (220, 80, 130)), {"type": "gesture", "gesture": "open_palm"}, "wave"),
+    ("surprised.gif", "Surprise", "😮", "WHAT?!", ((250, 230, 80), (240, 150, 40)), {"type": "emotion", "emotion": "surprised", "min_confidence": 0.5}, "pulse"),
+    ("open_palm.gif", "Hello", "✋", "HELLO!", ((255, 170, 190), (220, 80, 130)), {"type": "gesture", "gesture": "open_palm"}, "wave"),
+]
+
+# Hand-picked memes (GIF/WebP/MP4) committed as-is. They come first in
+# defaults.json, so each one is the primary meme for its emotion/gesture; the
+# generated cards above stay as alternatives.
+MEDIA = [
+    # (file, name, trigger, video settings or None)
+    ("happy.mp4", "Happy", {"type": "emotion", "emotion": "happy", "min_confidence": 0.6}, {"trim_start_ms": 0, "trim_end_ms": 2860, "speed": 1.0, "chroma_key": None}),
+    ("sad.mp4", "Sad", {"type": "emotion", "emotion": "sad", "min_confidence": 0.6}, {"trim_start_ms": 0, "trim_end_ms": 3010, "speed": 1.0, "chroma_key": None}),
+    ("angry.webp", "Angry", {"type": "emotion", "emotion": "angry", "min_confidence": 0.6}, None),
+    ("surprised.mp4", "Wow", {"type": "emotion", "emotion": "surprised", "min_confidence": 0.6}, {"trim_start_ms": 0, "trim_end_ms": 2130, "speed": 1.0, "chroma_key": None}),
+    ("thumbs_up.webp", "Thumbs up", {"type": "gesture", "gesture": "thumbs_up"}, None),
+    ("thumbs_down.webp", "Thumbs down", {"type": "gesture", "gesture": "thumbs_down"}, None),
+    ("open_palm.mp4", "Hi", {"type": "gesture", "gesture": "open_palm"}, {"trim_start_ms": 0, "trim_end_ms": 240, "speed": 1.0, "chroma_key": None}),
+    ("peace.mp4", "Peace", {"type": "gesture", "gesture": "peace"}, {"trim_start_ms": 0, "trim_end_ms": 360, "speed": 1.0, "chroma_key": None}),
+    ("fist.webp", "Punch", {"type": "gesture", "gesture": "fist"}, None),
+    ("heart.webp", "Heart", {"type": "gesture", "gesture": "heart"}, None),
 ]
 
 
 def generate_memes():
     os.makedirs(OUT_MEMES, exist_ok=True)
     defaults = []
+    for file, name, trig, video in MEDIA:
+        assert os.path.exists(os.path.join(OUT_MEMES, file)), f"missing {file}"
+        entry = {"file": file, "name": name, "triggers": [trig]}
+        if video:
+            entry["video"] = video
+        defaults.append(entry)
     for file, name, emoji, caption, (top, bottom), trig in MEMES:
         save_png(card(emoji, caption, top, bottom), file)
         defaults.append({"file": file, "name": name, "triggers": [trig]})
@@ -144,8 +168,8 @@ def generate_memes():
         save_gif(frames, file, 80)
         defaults.append({"file": file, "name": name, "triggers": [trig]})
     # Manual-only meme (no trigger) to show the "manual" group.
-    save_png(card("🎉", "УРА!", (255, 100, 180), (120, 60, 220)), "party.png")
-    defaults.append({"file": "party.png", "name": "Свято", "triggers": []})
+    save_png(card("🎉", "HOORAY!", (255, 100, 180), (120, 60, 220)), "party.png")
+    defaults.append({"file": "party.png", "name": "Party", "triggers": []})
     with open(os.path.join(OUT_MEMES, "defaults.json"), "w", encoding="utf-8") as f:
         json.dump({"version": 1, "memes": defaults}, f, ensure_ascii=False, indent=2)
 
