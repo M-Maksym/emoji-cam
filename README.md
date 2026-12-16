@@ -42,10 +42,10 @@ your machine.
 - **English and Ukrainian UI**, chosen from your system language and switchable in the title bar.
 
 <p align="center">
-  <!-- SCREENSHOT: a gesture being recognised (e.g. thumbs up) with the meme shown on the video -->
-  <img src="docs/screenshots/gesture.png" alt="Gesture recognised and meme on air" width="390">
-  <!-- SCREENSHOT: the mini menu floating over a Google Meet call -->
-  <img src="docs/screenshots/mini-menu.png" alt="Mini menu over a video call" width="390">
+  <!-- SCREENSHOT: a gesture's meme on air over the video -->
+  <img src="docs/screenshots/gesture.png" alt="Thumbs-up meme on air" width="600">
+  <!-- SCREENSHOT (todo): the mini menu floating over a Google Meet call
+  <img src="docs/screenshots/mini-menu.png" alt="Mini menu over a video call" width="390"> -->
 </p>
 
 ## Download
@@ -100,8 +100,8 @@ memes stay in `%APPDATA%\MemeCam`; delete that folder if you want them gone.
 3. Allow camera access when asked.
 
 <p align="center">
-  <!-- SCREENSHOT: macOS System Settings → Privacy & Security with the "Open Anyway" button -->
-  <img src="docs/screenshots/macos-open-anyway.png" alt="Open Anyway in macOS Privacy & Security" width="600">
+  <!-- SCREENSHOT (todo): macOS System Settings → Privacy & Security with the "Open Anyway" button
+  <img src="docs/screenshots/macos-open-anyway.png" alt="Open Anyway in macOS Privacy & Security" width="600"> -->
 </p>
 
 #### Using MemeCam in calls on macOS
