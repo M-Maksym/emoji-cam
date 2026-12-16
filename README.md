@@ -1,101 +1,206 @@
 # MemeCam
 
-A desktop app written in Rust. It takes video from your webcam, recognises **emotions** and
-**hand gestures** locally, overlays a matching **meme** on the frame and exposes the result as a
-**virtual camera called MemeCam** for Google Meet, Zoom, Teams and other apps. Everything runs
-offline; frames never leave your computer.
+**MemeCam reacts to your face and hands with memes, live, in your video calls.**
 
-| Platform | Role | Virtual camera |
+Smile and a happy cat pops up in the corner of your video; give a thumbs up and everyone on the call
+sees a thumbs-up meme. MemeCam watches your webcam, recognises emotions and hand gestures, and adds
+a matching meme to the picture. On Windows the result shows up as a separate camera called
+**MemeCam**, which you pick in Google Meet, Zoom, Teams or any other video app.
+
+Everything runs **offline on your computer**. No account, no cloud, and video frames never leave
+your machine.
+
+<p align="center">
+  <!-- SCREENSHOT: main window, camera preview with a meme on air and the Memes tab open -->
+  <img src="docs/screenshots/main-window.png" alt="MemeCam main window" width="800">
+</p>
+
+**[⬇ Download the latest release](https://github.com/M-Maksym/emoji-cam/releases/latest)**
+
+---
+
+## Features
+
+- **Emotion detection**: joy, sadness, anger, surprise and neutral, recognised from your face in
+  real time.
+- **Hand gestures**: thumbs up, thumbs down, open palm (wave), peace ✌, fist, OK 👌, heart ❤
+  (two hands, or a one-hand "finger heart"), **pray** 🙏 (palms together under your nose) and
+  **scuba cat** 🐱 (one hand on your nose while the other waves).
+- **Virtual camera (Windows)**: MemeCam appears as a webcam in Meet, Zoom, Teams, OBS, Discord and
+  browsers. There is nothing extra to install: no OBS, no Python, no drivers.
+- **Starter meme pack** with a meme for every emotion and gesture, so it works out of the box.
+- **Your own memes**: PNG, JPG, WebP, GIF, animated WebP, APNG and video (MP4, MOV, WebM…). Drop a
+  file on the window and pick the emotion or gesture it belongs to.
+- **Auto and Manual modes**: let MemeCam follow your face, or put a meme on air yourself with one
+  keypress (`1`–`8`, `0` for none).
+- **Mini menu**: a small always-on-top panel that stays visible over your call, showing what is
+  detected and what is on air, with a quick-pick grid.
+- **Advanced meme editor**: triggers (emotion with a confidence threshold, gesture, emotion +
+  gesture combo, "left the frame"), playback mode, priority, cooldown, per-meme hotkeys, position
+  and size, video trimming, speed and **chroma key** (green-screen removal).
+- **Library export/import**: move all your memes to another computer as a single `.memecam` file.
+- **English and Ukrainian UI**, chosen from your system language and switchable in the title bar.
+
+<p align="center">
+  <!-- SCREENSHOT: a gesture being recognised (e.g. thumbs up) with the meme shown on the video -->
+  <img src="docs/screenshots/gesture.png" alt="Gesture recognised and meme on air" width="390">
+  <!-- SCREENSHOT: the mini menu floating over a Google Meet call -->
+  <img src="docs/screenshots/mini-menu.png" alt="Mini menu over a video call" width="390">
+</p>
+
+## Download
+
+Get the files from the **[Releases page](https://github.com/M-Maksym/emoji-cam/releases/latest)**
+(under **Assets** at the bottom of the release):
+
+| Your computer | File |
+|---|---|
+| Windows 10/11 (64-bit), installer, **recommended** | `MemeCam-Setup-x64.exe` |
+| Windows 10/11 (64-bit), portable, no installation | `MemeCam-portable-x64.zip` |
+| Mac with Apple Silicon (M1/M2/M3/M4) | `MemeCam-macos-arm64.dmg` |
+| Mac with an Intel processor | `MemeCam-macos-x64.dmg` |
+
+Not sure which Mac you have? Open the Apple menu → **About This Mac**: "Chip: Apple M…" means Apple
+Silicon, "Processor: Intel…" means Intel.
+
+| Platform | Virtual camera for calls | Preview window |
 |---|---|---|
-| Windows 10/11 x64 | main target | yes (DirectShow, based on softcam) |
-| macOS 14+ Apple Silicon / Intel | development and testing | no, preview window only |
+| Windows 10/11 x64 | ✅ yes | ✅ |
+| macOS 14+ (Apple Silicon / Intel) | ❌ no ([workaround](#using-memecam-in-calls-on-macos)) | ✅ |
 
-The UI is available in English and Ukrainian (switch in the title bar; defaults to the system language).
+## Installation
 
-## Installation (Windows)
+### Windows
 
-1. Download `MemeCam-Setup-x64.exe` from GitHub Releases (or a CI artifact) and run it.
-   The installer asks for administrator rights to register the camera. Nothing else needs to be
-   installed (no OBS, Python or VC++ Redistributable).
-2. **SmartScreen**: the installer is not code-signed, so Windows shows "Windows protected your PC".
+1. Download and run `MemeCam-Setup-x64.exe`. It asks for administrator rights to register the
+   MemeCam camera.
+2. The installer is not code-signed, so Windows SmartScreen may say "Windows protected your PC".
    Click **More info → Run anyway**.
 3. Start MemeCam from the Start menu.
-4. **Restart your browser**, then in Google Meet open ⚙ Settings → Video → Camera → **MemeCam**.
-   The same applies to Zoom and Teams.
+4. **Restart your browser** (or Zoom/Teams), then choose **MemeCam** as the camera. In Google Meet:
+   ⚙ Settings → Video → Camera → **MemeCam**.
 
-Portable version: `MemeCam-portable-x64.zip`. Unzip it, run `install_camera.bat` (asks for
-administrator rights) and then `MemeCam.exe`. Data is stored in `data\` next to the app.
+**Portable version:** unzip `MemeCam-portable-x64.zip`, run `install_camera.bat` once (asks for
+administrator rights), then `MemeCam.exe`. Settings and memes are stored in `data\` next to the app.
 Run `uninstall_camera.bat` to remove the camera.
 
-Uninstalling via "Apps & features" also removes the MemeCam camera. Settings and memes stay in
-`%APPDATA%\MemeCam` (delete the folder manually if you want them gone).
+**Uninstalling:** use "Apps & features". This also removes the MemeCam camera. Your settings and
+memes stay in `%APPDATA%\MemeCam`; delete that folder if you want them gone.
 
-### Known limitations
+### macOS
 
-- **Mirroring in Meet.** Meet shows *your own* self-view mirrored, so meme captions look reversed
-  to you while everyone else sees them correctly. There is a "Mirror output" option in the settings.
-- **Audio from video memes is ignored**: the virtual camera carries video only.
-- **Windows N/KN** editions without the Media Feature Pack lack Media Foundation: video memes and
-  the MSMF webcam backend won't work, and the app shows a link to the pack. Images and GIFs work.
-- WebM/AVI/MKV depend on the codecs installed in the system. If a file doesn't open, convert it to MP4 (H.264).
-- macOS has no virtual camera (that would require a CoreMediaIO extension signed with an Apple
-  Developer ID), only the preview. Workaround: capture the MemeCam window in
-  [OBS](https://obsproject.com) (Window Capture, crop to the preview), click **Start Virtual
-  Camera** and pick **OBS Virtual Camera** in Meet/Zoom.
-
-## Installation (macOS)
-
-1. Download `MemeCam-macos-arm64.dmg` (Apple Silicon) or `MemeCam-macos-x64.dmg` (Intel) from
-   GitHub Releases, open it and drag MemeCam into Applications.
-2. The app is not signed with an Apple Developer ID, so the first launch is blocked ("Apple could
-   not verify…"). Click **Done**, open System Settings → Privacy & Security, scroll down and click
-   **Open Anyway** next to MemeCam. Or run once in Terminal:
-   `xattr -dr com.apple.quarantine /Applications/MemeCam.app`
+1. Download the `.dmg` for your Mac, open it and drag **MemeCam** into **Applications**.
+2. MemeCam is not signed with an Apple Developer ID, so macOS blocks the first launch ("Apple could
+   not verify…"). Click **Done**, then open **System Settings → Privacy & Security**, scroll down
+   and click **Open Anyway** next to MemeCam.
+   Alternatively, run this once in Terminal:
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/MemeCam.app
+   ```
 3. Allow camera access when asked.
 
-## Usage
+<p align="center">
+  <!-- SCREENSHOT: macOS System Settings → Privacy & Security with the "Open Anyway" button -->
+  <img src="docs/screenshots/macos-open-anyway.png" alt="Open Anyway in macOS Privacy & Security" width="600">
+</p>
 
-- **Auto / Manual** (`A` / `M`), in the bar under the preview. In Auto mode the meme follows the
-  detected emotion or gesture (gestures take priority). In Manual mode the emotion you pick goes on air.
-- **Memes tab**: one card per emotion and gesture. Click the name to put that emotion on air; click
-  a thumbnail to make it the primary meme for that emotion; "+" adds a meme for it. Right-click a
-  thumbnail for "Make primary", "Test on camera" and "Edit…".
-- Keys: `1`–`8` emotions/gestures (as shown on the cards), `0` no meme, `A` auto, `M` manual,
-  `⌘M` / `Ctrl+M` mini menu, `Esc` closes a dialog.
-- **Mini menu** ("Collapse to mini menu" in the title bar, `⌘M`, or the tray icon): a small window
-  that stays on top of all other apps, including Meet. It shows what is detected and what is on air;
-  ▾ expands a quick-pick grid, ⤢ brings back the main window. Drag it by ⋮⋮; its position is remembered.
-- **Camera & detectors tab**: camera selection, detectors, "Emotion on video", "Detection frames",
-  sensitivity; below that, meme appearance, advanced settings and the library (export/import,
-  advanced editor).
-- A meme's own hotkey with Ctrl/Alt/Shift also works while the browser is focused.
+#### Using MemeCam in calls on macOS
 
-### Your own memes
+macOS only lets apps signed with an Apple Developer ID add a virtual camera, so on a Mac MemeCam
+shows the result in its own window. To send it to a call:
 
-"Upload your meme" (or "+" on an emotion card) → drop or choose a file, add an optional caption and
-pick the emotion or gesture. You can also drop files anywhere on the window.
-Supported formats: PNG, JPG, WebP, BMP, GIF, animated WebP, APNG, MP4/MOV/M4V (H.264) and
-WebM/AVI/MKV (if a system codec is available). The original is copied into the library and a
-compressed clip cache is built once for playback, so no video is decoded during a call.
+1. Install [OBS Studio](https://obsproject.com) (free).
+2. In OBS add a source: **Window Capture → MemeCam**, then crop it to the video preview.
+3. Click **Start Virtual Camera**.
+4. In Meet/Zoom choose **OBS Virtual Camera** as your camera.
 
-The advanced editor (right-click a thumbnail → "Edit…") offers:
-- **Triggers**: emotion with a minimum confidence, gesture, combo (emotion + gesture), "person left
-  the frame". Each trigger has a live "active now ✔" indicator. A meme without triggers is manual-only.
-- **Playback**: while active / once / N seconds / loop; priority, weight, cooldown.
-- **Hotkey**: press a key combination; conflicts are checked.
-- **Appearance**: own corner, size and margin, or the global ones.
-- **Video / animation**: trimming (timeline), speed 0.5–2×, chroma key (click the picture to pick
-  the background colour), then "Apply".
-- "Test" shows the meme on the camera for 3 seconds.
+## How to use
 
-To move the library to another computer: Advanced → "Export library…" (`.memecam` file), then
-"Import library…" on the other computer (merge without duplicates, or replace).
+1. Start MemeCam. It opens your webcam and shows the preview with a starter meme for each emotion
+   and gesture.
+2. Make a face or a gesture, and the matching meme appears in the corner of the video.
+3. Pick **MemeCam** (Windows) or **OBS Virtual Camera** (macOS) as the camera in your call.
 
-## Building
+<p align="center">
+  <!-- SCREENSHOT: Memes tab with emotion and gesture cards -->
+  <img src="docs/screenshots/memes-tab.png" alt="Memes tab" width="390">
+  <!-- SCREENSHOT: Camera & detectors tab -->
+  <img src="docs/screenshots/settings-tab.png" alt="Camera and detectors settings" width="390">
+</p>
 
-Requires stable Rust (1.88+) and internet access for the first build (`ort` downloads ONNX Runtime).
+### Modes and keys
 
-### macOS (Apple Silicon, development)
+| Key | Action |
+|---|---|
+| `A` | **Auto**: the meme follows your detected emotion or gesture (gestures win) |
+| `M` | **Manual**: you choose what is on air |
+| `1`–`8` | Put an emotion/gesture on air (numbers are shown on the cards) |
+| `0` | No meme |
+| `⌘M` / `Ctrl+M` | Collapse to the mini menu |
+| `Esc` | Close a dialog |
+
+Per-meme hotkeys with Ctrl/Alt/Shift also work while your browser is in focus.
+
+### Gestures
+
+| Gesture | How to show it |
+|---|---|
+| 👍 Thumbs up / 👎 Thumbs down | Fist with the thumb pointing up / down |
+| ✋ Open palm | Open hand, all fingers spread |
+| ✌ Peace | Index and middle fingers up |
+| ✊ Fist | Closed fist, thumb tucked |
+| 👌 OK | Thumb and index fingertips touching, other fingers up |
+| ❤ Heart | Two hands forming a heart, or a one-hand "finger heart" (thumb and index crossed) |
+| 🙏 Pray | Palms pressed together, fingers up, under your nose |
+| 🐱 Scuba cat | Touch your nose with one hand and wave with the other |
+
+Hold a gesture for about half a second. Turn on **Detection frames** in *Camera & detectors* to see
+what MemeCam recognises.
+
+### Adding your own memes
+
+Click **Upload your meme** (or **+** on an emotion/gesture card), drop or choose a file, add an
+optional caption and pick the emotion or gesture. You can also drop files anywhere on the window.
+
+- Formats: PNG, JPG, WebP, BMP, GIF, animated WebP, APNG, MP4/MOV/M4V (H.264), and WebM/AVI/MKV
+  if your system has the codec. If a video doesn't open, convert it to MP4 (H.264).
+- Click a thumbnail to make it the **primary** meme for that card. Right-click it for
+  **Test on camera** and **Edit…** (triggers, playback, hotkey, position, trimming, speed,
+  chroma key).
+- To move your library to another computer: *Camera & detectors → Library → Export library…*,
+  then **Import library…** on the other machine.
+
+### Mini menu
+
+Click **Collapse to mini menu** (or press `⌘M` / `Ctrl+M`, or use the tray icon) to get a small
+window that stays on top of everything, including your call. It shows what is detected and what is
+on air; ▾ opens a quick-pick grid and ⤢ brings back the main window.
+
+## Privacy
+
+All recognition happens locally with small on-device models. MemeCam has no network features and
+does not send or store your video anywhere. Settings, memes and logs live in
+`%APPDATA%\MemeCam` (Windows) or `~/Library/Application Support/MemeCam` (macOS).
+
+## Known limitations
+
+- **Mirrored captions in Meet.** Meet mirrors *your own* self-view, so meme text looks reversed to
+  you while everyone else sees it correctly. See *Mirror output* in the settings.
+- **No audio** from video memes: the virtual camera carries video only.
+- **Windows N/KN** editions need the Media Feature Pack for video memes; images and GIFs work
+  without it (the app shows a link).
+- **No virtual camera on macOS** (see the [OBS workaround](#using-memecam-in-calls-on-macos)).
+- Detection needs reasonable light and your face and hands fully in the frame.
+
+---
+
+## For developers
+
+MemeCam is written in Rust (egui UI, ONNX Runtime for inference: YuNet face detection, FER+
+emotions, MediaPipe palm and hand landmarks). Requires stable Rust 1.88+; the first build needs
+internet access (`ort` downloads ONNX Runtime).
+
+### macOS (Apple Silicon)
 
 ```bash
 ./scripts/fetch_models.sh                # palm/hand models (SHA-256 verified)
@@ -103,12 +208,11 @@ cargo run --release                      # with a camera
 cargo run --release -- --input test.mp4  # from a file: video, image or a folder of images
 cargo test
 ./scripts/bundle_macos.sh                # dist/MemeCam.app
-./scripts/make_dmg.sh                    # dist/MemeCam.dmg (drag-to-Applications image)
+./scripts/make_dmg.sh                    # dist/MemeCam.dmg
 ```
 
-Camera permission: with `cargo run` from a terminal, macOS asks for permission **for the terminal
-app** (System Settings → Privacy & Security → Camera). That is expected. `MemeCam.app` has its own
-`NSCameraUsageDescription`.
+With `cargo run` from a terminal, macOS asks for camera permission **for the terminal app**; that is
+expected. `MemeCam.app` has its own permission prompt.
 
 ### macOS (Intel)
 
@@ -124,7 +228,7 @@ cargo run --release
 
 ### Windows x64
 
-Requires Visual Studio 2022 Build Tools (C++ and Windows SDK), CMake (installed with VS) and
+Requires Visual Studio 2022 Build Tools (C++ and Windows SDK), CMake and
 [Inno Setup 6](https://jrsoftware.org/isinfo.php) for the installer.
 
 ```powershell
@@ -134,21 +238,24 @@ cargo test --release
 .\scripts\package_windows.ps1  # dist\MemeCam-Setup-x64.exe and dist\MemeCam-portable-x64.zip
 ```
 
-For development without the installer, register the camera from `target\release` with
-`regsvr32 memecam_cam.dll` (as administrator) or the "Install" button in the settings.
+Without the installer, register the camera from `target\release` with `regsvr32 memecam_cam.dll`
+(as administrator) or the **Install** button in the settings. Cross-compiling from a Mac is
+experimental and unsupported; Windows builds come from CI.
 
-Cross-compiling from a Mac (`cargo xwin build --target x86_64-pc-windows-msvc`) is
-**experimental and unsupported**; Windows builds are meant to be produced by CI. For a quick type
-check from a Mac, `cargo check --target x86_64-pc-windows-msvc` with a stub C compiler is enough.
+### Starter memes
 
-### CI
+`assets/default_memes/` holds the starter pack and `defaults.json`. The hand-picked GIF/WebP/MP4
+memes are listed in `MEDIA` in `scripts/gen_assets.py`; the caption cards are generated by the same
+script (`python3 scripts/gen_assets.py`, needs Pillow). The first entry for each emotion or gesture
+in `defaults.json` becomes its primary meme.
+
+### CI and releases
 
 `.github/workflows/build.yml` runs fmt, clippy `-D warnings`, tests and a release build on
-`macos-latest` (Apple Silicon), `macos-15-intel` (Intel) and `windows-latest`. The Intel job builds
-ONNX Runtime from source on the first run and caches it. The Windows job builds the installer and the portable zip.
-Pushing a `v*` tag creates a GitHub Release with the artifacts.
+`macos-latest` (Apple Silicon), `macos-15-intel` (Intel) and `windows-latest`, and produces the
+installer, the portable zip and the two DMGs. Pushing a `v*` tag publishes them as a GitHub Release.
 
-## Project layout
+### Project layout
 
 ```
 src/
@@ -162,10 +269,14 @@ assets/                models, starter memes, placeholders, fonts
 third_party/softcam    virtual camera (MIT), third-party code
 ```
 
-Data lives in `%APPDATA%\MemeCam` / `~/Library/Application Support/MemeCam` (`config.toml`,
-`memes/`, `logs/`). Every 10 seconds the log records the average time of each stage, FPS, CPU and RAM.
-`memecam --bench-overlay` runs a quick compositing benchmark without a camera.
+Logs record per-stage timings, FPS, CPU and RAM every 10 seconds. `memecam --bench-overlay` runs a
+compositing benchmark without a camera.
 
-More documents: [DECISIONS.md](DECISIONS.md) (design decisions and deviations from the spec),
-[TESTING.md](TESTING.md) (automated tests and the manual Windows checklist),
-[assets/models/LICENSES.md](assets/models/LICENSES.md) (model and asset licences).
+More: [DECISIONS.md](DECISIONS.md) (design decisions), [TESTING.md](TESTING.md) (tests and the
+manual checklist), [assets/models/LICENSES.md](assets/models/LICENSES.md) (model and asset
+licences).
+
+## License
+
+[MIT](LICENSE). Third-party models and components keep their own licences, see
+[assets/models/LICENSES.md](assets/models/LICENSES.md).
