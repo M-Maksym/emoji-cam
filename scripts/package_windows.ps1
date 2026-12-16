@@ -1,7 +1,7 @@
 # Stage, zip and build the installer for Windows x64. Run from the repo root
 # after `cargo build --release` (and scripts\fetch_models.ps1):
-#   powershell -ExecutionPolicy Bypass -File scripts\package_windows.ps1 [-Version 0.1.0] [-NoInstaller]
-param([string]$Version = "0.1.0", [switch]$NoInstaller)
+#   powershell -ExecutionPolicy Bypass -File scripts\package_windows.ps1 [-Version 0.2.0] [-NoInstaller]
+param([string]$Version = "0.2.0", [switch]$NoInstaller)
 $ErrorActionPreference = "Stop"
 $root = Resolve-Path (Join-Path $PSScriptRoot "..")
 Set-Location $root

@@ -103,7 +103,7 @@ jobs:
       - name: Package
         shell: pwsh
         run: |
-          $version = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}".TrimStart("v") } else { "0.1.0" }
+          $version = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}".TrimStart("v") } else { "0.2.0" }
           ./scripts/package_windows.ps1 -Version $version
       - uses: actions/upload-artifact@v4
         with:
