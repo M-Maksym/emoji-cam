@@ -142,6 +142,7 @@ MEDIA = [
     ("fist.webp", "Punch", {"type": "gesture", "gesture": "fist"}, None),
     ("heart.webp", "Heart", {"type": "gesture", "gesture": "heart"}, None),
     ("scuba.gif", "Scuba cat", {"type": "gesture", "gesture": "scuba"}, None),
+    ("pray.webp", "Stay calm", {"type": "gesture", "gesture": "pray"}, None),
 ]
 
 

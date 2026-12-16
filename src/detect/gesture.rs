@@ -182,6 +182,66 @@ pub fn classify_two(a: &[Pt], b: &[Pt]) -> Option<Gesture> {
     }
 }
 
+/// Praying hands: index and middle fingertips of both hands touch, wrists are
+/// together (unlike the heart, where they are apart), fingers point up. When
+/// the nose is known (`nose`: tip + face width), the fingertips must also be
+/// in front of the lower face, around the nose.
+pub fn classify_pray(a: &[Pt], b: &[Pt], nose: Option<(Pt, f32)>) -> bool {
+    if a.len() < 21 || b.len() < 21 {
+        return false;
+    }
+    let s = (palm_size(a) + palm_size(b)) / 2.0;
+    let tips_touch = dist(a[8], b[8]) < s * 0.5 && dist(a[12], b[12]) < s * 0.5;
+    let wrists_together = dist(a[0], b[0]) < s * 0.8;
+    let up = |h: &[Pt]| h[12][1] < h[0][1] - s * 0.8 && h[8][1] < h[0][1] - s * 0.8;
+    if !(tips_touch && wrists_together && up(a) && up(b)) {
+        return false;
+    }
+    match nose {
+        None => true,
+        Some((n, face_w)) => {
+            let tip = [(a[8][0] + b[8][0]) / 2.0, (a[8][1] + b[8][1]) / 2.0];
+            (tip[0] - n[0]).abs() < face_w * 0.6
+                && tip[1] > n[1] - face_w * 0.6
+                && tip[1] < n[1] + face_w * 1.2
+        }
+    }
+}
+
+/// Praying hands among the tracked hands (needs two).
+pub fn classify_pray_hands(hands: &[Vec<Pt>], nose: Option<(Pt, f32)>) -> bool {
+    if hands.len() >= 2 && classify_pray(&hands[0], &hands[1], nose) {
+        return true;
+    }
+    // Pressed palms are usually tracked as a single hand seen edge-on.
+    nose.is_some_and(|n| hands.iter().any(|h| pray_edge_on(h, n)))
+}
+
+/// Pressed palms as the hand tracker usually sees them: one hand edge-on, so
+/// all landmarks collapse into a narrow vertical strip with the fingertips on
+/// top, centred under the nose. Needs the face so a random side-on hand
+/// elsewhere in the frame does not count.
+pub fn pray_edge_on(h: &[Pt], (nose, face_w): (Pt, f32)) -> bool {
+    if h.len() < 21 {
+        return false;
+    }
+    let (mut x0, mut x1, mut y0, mut y1) = (f32::MAX, f32::MIN, f32::MAX, f32::MIN);
+    for p in h {
+        x0 = x0.min(p[0]);
+        x1 = x1.max(p[0]);
+        y0 = y0.min(p[1]);
+        y1 = y1.max(p[1]);
+    }
+    let (w, ht) = (x1 - x0, y1 - y0);
+    let tall = ht > face_w * 0.5;
+    let narrow = w < ht * 0.35;
+    let up = h[8][1] < h[0][1] - ht * 0.6 && h[12][1] < h[0][1] - ht * 0.6;
+    let tip = [(h[8][0] + h[12][0]) / 2.0, (h[8][1] + h[12][1]) / 2.0];
+    let centred = (tip[0] - nose[0]).abs() < face_w * 0.5;
+    let level = tip[1] > nose[1] - face_w * 0.6 && tip[1] < nose[1] + face_w * 1.6;
+    tall && narrow && up && centred && level
+}
+
 /// How long the waving hand's positions are remembered.
 const WAVE_WINDOW_MS: u64 = 1500;
 /// A detected wave counts for this long after it was last seen, so the
@@ -509,6 +569,63 @@ pub(crate) mod tests {
             let x = if i % 2 == 0 { 900.0 } else { 1100.0 };
             assert!(!t.update(&[on_nose.clone(), hand_at(x, None)], None, i * 125));
         }
+    }
+
+    /// Two hands pressed together, fingers up, tips at x=300, y≈190.
+    fn pray_hands() -> (Vec<Pt>, Vec<Pt>) {
+        let half = |dir: f32| -> Vec<Pt> {
+            let x = |dx: f32| 300.0 + dir * dx;
+            let mut lm = vec![[x(18.0), 300.0]; 21];
+            lm[0] = [x(15.0), 400.0];
+            lm[9] = [x(20.0), 300.0];
+            lm[5] = [x(18.0), 305.0];
+            lm[8] = [x(3.0), 200.0];
+            lm[12] = [x(3.0), 190.0];
+            lm[4] = [x(10.0), 290.0];
+            lm
+        };
+        (half(-1.0), half(1.0))
+    }
+
+    #[test]
+    fn pray() {
+        let (a, b) = pray_hands();
+        assert!(classify_pray(&a, &b, None));
+        // Near the nose → yes; hands far below the face → no.
+        assert!(classify_pray(&a, &b, Some(([300.0, 180.0], 200.0))));
+        assert!(!classify_pray(&a, &b, Some(([300.0, -200.0], 200.0))));
+        assert!(classify_pray_hands(&[a.clone(), b.clone()], None));
+        // Praying is not a heart, and a heart is not praying.
+        assert_eq!(classify_two(&a, &b), None);
+        let (ha, hb) = heart_hands();
+        assert!(!classify_pray(&ha, &hb, None));
+        // Hands pulled apart → no.
+        let far: Vec<Pt> = b.iter().map(|p| [p[0] + 200.0, p[1]]).collect();
+        assert!(!classify_pray(&a, &far, None));
+    }
+
+    #[test]
+    fn pray_single_hand_edge_on() {
+        // Landmarks from a real frame: palms pressed, tracked as one thin hand
+        // (wrist at the bottom, fingertips up), face 240 px wide, nose at (700, 400).
+        let mut h = vec![[0.0f32, 0.0]; 21];
+        for (i, p) in h.iter_mut().enumerate() {
+            let t = i as f32 / 20.0;
+            *p = [750.0 - 45.0 * t, 905.0 - 300.0 * t];
+        }
+        h[0] = [755.0, 905.0];
+        h[8] = [702.0, 600.0];
+        h[12] = [700.0, 595.0];
+        let nose = ([700.0, 400.0], 240.0);
+        assert!(pray_edge_on(&h, nose));
+        assert!(classify_pray_hands(std::slice::from_ref(&h), Some(nose)));
+        // Without a face we do not guess.
+        assert!(!classify_pray_hands(std::slice::from_ref(&h), None));
+        // Off to the side of the face → no.
+        assert!(!pray_edge_on(&h, ([300.0, 400.0], 240.0)));
+        // An open palm facing the camera is wide, not edge-on.
+        let open = synth_hand(true, true, true, true, ThumbPose::Side, 0.0);
+        assert!(!pray_edge_on(&open, ([300.0, 100.0], 120.0)));
     }
 
     /// Left and right hand meeting in a heart shape.

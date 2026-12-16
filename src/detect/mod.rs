@@ -63,10 +63,12 @@ pub enum Gesture {
     Heart,
     /// "Scuba cat": one hand on the nose while the other hand waves.
     Scuba,
+    /// Praying hands: palms pressed together, fingers up, in front of the face.
+    Pray,
 }
 
 impl Gesture {
-    pub const ALL: [Gesture; 8] = [
+    pub const ALL: [Gesture; 9] = [
         Gesture::ThumbsUp,
         Gesture::ThumbsDown,
         Gesture::Peace,
@@ -75,6 +77,7 @@ impl Gesture {
         Gesture::Ok,
         Gesture::Heart,
         Gesture::Scuba,
+        Gesture::Pray,
     ];
 
     pub fn icon(self) -> &'static str {
@@ -87,6 +90,7 @@ impl Gesture {
             Gesture::Ok => "👌",
             Gesture::Heart => "❤",
             Gesture::Scuba => "🐱",
+            Gesture::Pray => "🙏",
         }
     }
 }

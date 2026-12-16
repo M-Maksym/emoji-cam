@@ -249,7 +249,12 @@ impl Detectors {
                                 .last_nose
                                 .filter(|(_, _, t)| now_ms.saturating_sub(*t) <= NOSE_MEMORY_MS)
                                 .map(|(p, w, _)| (p, w));
-                            let raw = if self.scuba.update(&lms, nose, now_ms) {
+                            // Praying hands sit at the nose too, so check them
+                            // before "scuba" (hand on nose + wave).
+                            let scuba = self.scuba.update(&lms, nose, now_ms);
+                            let raw = if gesture::classify_pray_hands(&lms, nose) {
+                                Some(Gesture::Pray)
+                            } else if scuba {
                                 Some(Gesture::Scuba)
                             } else {
                                 gesture::classify_hands(&lms)

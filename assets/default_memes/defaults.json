@@ -146,6 +146,16 @@
       ]
     },
     {
+      "file": "pray.webp",
+      "name": "Stay calm",
+      "triggers": [
+        {
+          "type": "gesture",
+          "gesture": "pray"
+        }
+      ]
+    },
+    {
       "file": "happy.png",
       "name": "Joy",
       "triggers": [

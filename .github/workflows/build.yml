@@ -30,11 +30,11 @@ jobs:
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test --release
       - run: ./scripts/bundle_macos.sh
-      - run: cd dist && ditto -c -k --keepParent MemeCam.app MemeCam-macos-arm64.zip
+      - run: ./scripts/make_dmg.sh dist/MemeCam-macos-arm64.dmg
       - uses: actions/upload-artifact@v4
         with:
           name: MemeCam-macos-arm64
-          path: dist/MemeCam-macos-arm64.zip
+          path: dist/MemeCam-macos-arm64.dmg
 
   macos-x64:
     name: macOS x64 (Intel)
@@ -69,11 +69,11 @@ jobs:
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test --release
       - run: ./scripts/bundle_macos.sh
-      - run: cd dist && ditto -c -k --keepParent MemeCam.app MemeCam-macos-x64.zip
+      - run: ./scripts/make_dmg.sh dist/MemeCam-macos-x64.dmg
       - uses: actions/upload-artifact@v4
         with:
           name: MemeCam-macos-x64
-          path: dist/MemeCam-macos-x64.zip
+          path: dist/MemeCam-macos-x64.dmg
 
   windows:
     name: Windows x64
@@ -128,5 +128,5 @@ jobs:
           files: |
             artifacts/MemeCam-windows-x64/MemeCam-Setup-x64.exe
             artifacts/MemeCam-windows-x64/MemeCam-portable-x64.zip
-            artifacts/MemeCam-macos-arm64/MemeCam-macos-arm64.zip
-            artifacts/MemeCam-macos-x64/MemeCam-macos-x64.zip
+            artifacts/MemeCam-macos-arm64/MemeCam-macos-arm64.dmg
+            artifacts/MemeCam-macos-x64/MemeCam-macos-x64.dmg

@@ -107,7 +107,7 @@ strings! {
     cam_disconnected: "Камеру відключено. Перепідключення кожні 2 с…", "Camera disconnected. Reconnecting every 2 s…";
     cam_error: "Помилка камери", "Camera error";
     retry: "Повторити", "Retry";
-    vcam_mac: "Віртуальна камера на macOS недоступна — працює лише прев'ю.", "Virtual camera is not available on macOS — preview only.";
+    vcam_mac: "Віртуальної камери на macOS немає (для неї потрібен підпис Apple Developer). Щоб показати MemeCam у Meet чи Zoom: в OBS додайте «Захоплення вікна» MemeCam, обріжте його до прев'ю й натисніть «Запустити віртуальну камеру», а в Meet виберіть камеру «OBS Virtual Camera».", "There is no virtual camera on macOS (it needs an Apple Developer signature). To show MemeCam in Meet or Zoom: in OBS add a Window Capture of MemeCam, crop it to the preview, click Start Virtual Camera, then pick \"OBS Virtual Camera\" as the camera in Meet.";
     vcam_ok: "Віртуальна камера MemeCam встановлена.", "MemeCam virtual camera is installed.";
     vcam_not_installed: "Віртуальна камера не встановлена.", "Virtual camera is not installed.";
     vcam_dll_missing: "Не знайдено memecam_cam.dll поруч із програмою.", "memecam_cam.dll is missing next to the app.";
@@ -280,6 +280,7 @@ pub fn gesture_name(g: Gesture) -> &'static str {
         (Lang::Uk, Gesture::Ok) => "OK",
         (Lang::Uk, Gesture::Heart) => "Серце",
         (Lang::Uk, Gesture::Scuba) => "Скуба",
+        (Lang::Uk, Gesture::Pray) => "Молитва",
         (Lang::En, Gesture::ThumbsUp) => "Thumbs up",
         (Lang::En, Gesture::ThumbsDown) => "Thumbs down",
         (Lang::En, Gesture::OpenPalm) => "Open palm",
@@ -288,6 +289,7 @@ pub fn gesture_name(g: Gesture) -> &'static str {
         (Lang::En, Gesture::Ok) => "OK",
         (Lang::En, Gesture::Heart) => "Heart",
         (Lang::En, Gesture::Scuba) => "Scuba cat",
+        (Lang::En, Gesture::Pray) => "Pray",
     }
 }
 
