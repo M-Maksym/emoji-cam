@@ -38,7 +38,20 @@ Uninstalling via "Apps & features" also removes the MemeCam camera. Settings and
 - **Windows N/KN** editions without the Media Feature Pack lack Media Foundation: video memes and
   the MSMF webcam backend won't work, and the app shows a link to the pack. Images and GIFs work.
 - WebM/AVI/MKV depend on the codecs installed in the system. If a file doesn't open, convert it to MP4 (H.264).
-- macOS has no virtual camera (that would require a signed CoreMediaIO extension), only the preview.
+- macOS has no virtual camera (that would require a CoreMediaIO extension signed with an Apple
+  Developer ID), only the preview. Workaround: capture the MemeCam window in
+  [OBS](https://obsproject.com) (Window Capture, crop to the preview), click **Start Virtual
+  Camera** and pick **OBS Virtual Camera** in Meet/Zoom.
+
+## Installation (macOS)
+
+1. Download `MemeCam-macos-arm64.dmg` (Apple Silicon) or `MemeCam-macos-x64.dmg` (Intel) from
+   GitHub Releases, open it and drag MemeCam into Applications.
+2. The app is not signed with an Apple Developer ID, so the first launch is blocked ("Apple could
+   not verify…"). Click **Done**, open System Settings → Privacy & Security, scroll down and click
+   **Open Anyway** next to MemeCam. Or run once in Terminal:
+   `xattr -dr com.apple.quarantine /Applications/MemeCam.app`
+3. Allow camera access when asked.
 
 ## Usage
 
@@ -90,6 +103,7 @@ cargo run --release                      # with a camera
 cargo run --release -- --input test.mp4  # from a file: video, image or a folder of images
 cargo test
 ./scripts/bundle_macos.sh                # dist/MemeCam.app
+./scripts/make_dmg.sh                    # dist/MemeCam.dmg (drag-to-Applications image)
 ```
 
 Camera permission: with `cargo run` from a terminal, macOS asks for permission **for the terminal
