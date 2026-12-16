@@ -14,7 +14,7 @@ use super::face::{self, FaceDetector};
 use super::gesture;
 use super::hands::HandTracker;
 use super::smoothing::{EmotionSmoother, GestureDebouncer, PresenceTracker};
-use super::{DetectionState, FacePresence};
+use super::{DetectionState, FacePresence, Gesture};
 use crate::config::DetectionConfig;
 use crate::frame::RgbFrame;
 use crate::imgops;
@@ -60,12 +60,18 @@ struct FaceModels {
     classifier: EmotionClassifier,
 }
 
+/// How long a nose position stays usable after the face was last detected.
+const NOSE_MEMORY_MS: u64 = 1500;
+
 /// All detection state that lives on the inference thread.
 pub struct Detectors {
     face: Slot<FaceModels>,
     hands: Slot<HandTracker>,
     smoother: EmotionSmoother,
     gestures: GestureDebouncer,
+    scuba: gesture::ScubaTracker,
+    /// Last seen nose tip + face width (source-frame px) and when.
+    last_nose: Option<([f32; 2], f32, u64)>,
     presence: PresenceTracker,
     resizer: Resizer,
     analysis: RgbFrame,
@@ -85,6 +91,8 @@ impl Detectors {
                 cfg.switch_margin,
             ),
             gestures: GestureDebouncer::new(cfg.gesture_hold_ms),
+            scuba: gesture::ScubaTracker::default(),
+            last_nose: None,
             presence: PresenceTracker::new(cfg.no_face_hold_ms),
             resizer: Resizer::new(),
             analysis: RgbFrame::default(),
@@ -110,6 +118,7 @@ impl Detectors {
             }
             self.hands.unload();
             self.gestures.reset();
+            self.scuba.reset();
         }
         self.smoother
             .set_params(cfg.smoothing_window, cfg.min_confidence, cfg.switch_margin);
@@ -171,7 +180,14 @@ impl Detectors {
                     }
                     match faces {
                         Ok(faces) => {
-                            let best = face::largest(&faces).map(|f| f.bbox.scaled(scale));
+                            let largest = face::largest(&faces);
+                            if let Some(f) = largest {
+                                // YuNet landmarks: eyes, nose tip, mouth corners.
+                                let n = f.landmarks[2];
+                                self.last_nose =
+                                    Some(([n[0] * scale, n[1] * scale], f.bbox.w * scale, now_ms));
+                            }
+                            let best = largest.map(|f| f.bbox.scaled(scale));
                             st.face = best;
                             st.presence = self.presence.push(best.is_some(), now_ms);
                             let emotion_due = self
@@ -227,7 +243,17 @@ impl Detectors {
                         Ok(hands) => {
                             let lms: Vec<Vec<[f32; 2]>> =
                                 hands.into_iter().map(|h| h.landmarks).collect();
-                            let raw = gesture::classify_hands(&lms);
+                            // A hand over the nose can hide the face for a moment:
+                            // keep using the last nose position for a while.
+                            let nose = self
+                                .last_nose
+                                .filter(|(_, _, t)| now_ms.saturating_sub(*t) <= NOSE_MEMORY_MS)
+                                .map(|(p, w, _)| (p, w));
+                            let raw = if self.scuba.update(&lms, nose, now_ms) {
+                                Some(Gesture::Scuba)
+                            } else {
+                                gesture::classify_hands(&lms)
+                            };
                             st.gesture_raw = raw;
                             st.gesture = self.gestures.push(raw, now_ms);
                             st.hand_landmarks = lms;

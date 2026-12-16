@@ -136,6 +136,16 @@
       ]
     },
     {
+      "file": "scuba.gif",
+      "name": "Scuba cat",
+      "triggers": [
+        {
+          "type": "gesture",
+          "gesture": "scuba"
+        }
+      ]
+    },
+    {
       "file": "happy.png",
       "name": "Joy",
       "triggers": [

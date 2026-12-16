@@ -141,6 +141,7 @@ MEDIA = [
     ("peace.mp4", "Peace", {"type": "gesture", "gesture": "peace"}, {"trim_start_ms": 0, "trim_end_ms": 360, "speed": 1.0, "chroma_key": None}),
     ("fist.webp", "Punch", {"type": "gesture", "gesture": "fist"}, None),
     ("heart.webp", "Heart", {"type": "gesture", "gesture": "heart"}, None),
+    ("scuba.gif", "Scuba cat", {"type": "gesture", "gesture": "scuba"}, None),
 ]
 
 

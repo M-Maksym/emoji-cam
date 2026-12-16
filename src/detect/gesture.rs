@@ -4,6 +4,8 @@
 //! 0 wrist; thumb 1-4; index 5-8; middle 9-12; ring 13-16; pinky 17-20
 //! (each finger: MCP, PIP, DIP, TIP; thumb: CMC, MCP, IP, TIP).
 
+use std::collections::VecDeque;
+
 use super::Gesture;
 
 pub type Pt = [f32; 2];
@@ -96,6 +98,10 @@ pub fn classify(lm: &[Pt]) -> Option<Gesture> {
         return Some(Gesture::Ok);
     }
 
+    if finger_heart(lm, palm, middle, ring, pinky) {
+        return Some(Gesture::Heart);
+    }
+
     let four_curled = curled(index) && curled(middle) && curled(ring) && curled(pinky);
 
     if four_curled && thumb_out {
@@ -128,6 +134,33 @@ pub fn classify(lm: &[Pt]) -> Option<Gesture> {
     None
 }
 
+/// One-hand "finger heart": thumb and index tips crossed above the knuckles,
+/// middle, ring and pinky folded. Unlike a fist, both the thumb tip and the
+/// index tip stick out past the index knuckle; unlike pointing or an "L", the
+/// thumb tip rests on the index finger.
+fn finger_heart(
+    lm: &[Pt],
+    palm: f32,
+    middle: FingerState,
+    ring: FingerState,
+    pinky: FingerState,
+) -> bool {
+    let folded = |s: FingerState| s != FingerState::Extended;
+    if !(folded(middle) && folded(ring) && folded(pinky)) {
+        return false;
+    }
+    let wrist = lm[WRIST];
+    let knuckle = dist(lm[5], wrist);
+    let thumb_raised = dist(lm[4], wrist) > knuckle * 1.1;
+    let index_raised = dist(lm[8], wrist) > knuckle * 1.1;
+    let on_index = [6, 7, 8]
+        .iter()
+        .map(|&i| dist(lm[4], lm[i]))
+        .fold(f32::MAX, f32::min)
+        < palm * 0.4;
+    thumb_raised && index_raised && on_index
+}
+
 /// Two hands forming a heart: index fingertips touch on top, thumb tips touch
 /// below them, wrists further down.
 pub fn classify_two(a: &[Pt], b: &[Pt]) -> Option<Gesture> {
@@ -147,6 +180,98 @@ pub fn classify_two(a: &[Pt], b: &[Pt]) -> Option<Gesture> {
     } else {
         None
     }
+}
+
+/// How long the waving hand's positions are remembered.
+const WAVE_WINDOW_MS: u64 = 1500;
+/// A detected wave counts for this long after it was last seen, so the
+/// gesture does not flicker between swings or when the moving hand blurs.
+const WAVE_GRACE_MS: u64 = 600;
+
+/// "Scuba cat": one hand touches the nose while the other hand waves
+/// side to side. Needs the nose position from the face detector and a short
+/// history of the waving hand, so it is stateful (unlike [`classify`]).
+#[derive(Default)]
+pub struct ScubaTracker {
+    /// (time, hand centre x, palm size) of the hand that is not on the nose.
+    samples: VecDeque<(u64, f32, f32)>,
+    last_wave_ms: Option<u64>,
+}
+
+impl ScubaTracker {
+    pub fn reset(&mut self) {
+        self.samples.clear();
+        self.last_wave_ms = None;
+    }
+
+    /// `nose`: nose tip and face width in the same pixels as `hands`.
+    pub fn update(&mut self, hands: &[Vec<Pt>], nose: Option<(Pt, f32)>, now_ms: u64) -> bool {
+        let Some((nose, face_w)) = nose else {
+            self.reset();
+            return false;
+        };
+        let hands: Vec<&Vec<Pt>> = hands.iter().filter(|h| h.len() >= 21).collect();
+        let touching = hands.iter().position(|h| touches_nose(h, nose, face_w));
+        let Some(touching) = touching else {
+            self.reset();
+            return false;
+        };
+        if let Some(other) = hands.iter().enumerate().find(|(i, _)| *i != touching) {
+            let h = other.1;
+            let cx = h.iter().map(|p| p[0]).sum::<f32>() / h.len() as f32;
+            self.samples.push_back((now_ms, cx, palm_size(h)));
+        }
+        while self
+            .samples
+            .front()
+            .is_some_and(|(t, _, _)| now_ms.saturating_sub(*t) > WAVE_WINDOW_MS)
+        {
+            self.samples.pop_front();
+        }
+        if is_waving(&self.samples) {
+            self.last_wave_ms = Some(now_ms);
+        }
+        self.last_wave_ms
+            .is_some_and(|t| now_ms.saturating_sub(t) <= WAVE_GRACE_MS)
+    }
+}
+
+/// A fingertip of this hand is on (or right next to) the nose tip.
+fn touches_nose(h: &[Pt], nose: Pt, face_w: f32) -> bool {
+    let r = (face_w * 0.3).max(palm_size(h) * 0.35);
+    [4, 8, 12, 16, 20].iter().any(|&i| dist(h[i], nose) < r)
+}
+
+/// Side-to-side motion: the hand travelled at least ~half a palm and turned
+/// back at least once (small jitter is ignored).
+fn is_waving(samples: &VecDeque<(u64, f32, f32)>) -> bool {
+    if samples.len() < 3 {
+        return false;
+    }
+    let palm = samples.iter().map(|s| s.2).sum::<f32>() / samples.len() as f32;
+    let (lo, hi) = samples.iter().fold((f32::MAX, f32::MIN), |(lo, hi), s| {
+        (lo.min(s.1), hi.max(s.1))
+    });
+    if hi - lo < palm * 0.5 {
+        return false;
+    }
+    let jitter = palm * 0.15;
+    let mut anchor = samples[0].1;
+    let mut dir = 0.0f32;
+    let mut reversals = 0;
+    for s in samples.iter().skip(1) {
+        let d = s.1 - anchor;
+        if d.abs() < jitter {
+            continue;
+        }
+        let sd = d.signum();
+        if dir != 0.0 && sd != dir {
+            reversals += 1;
+        }
+        dir = sd;
+        anchor = s.1;
+    }
+    reversals >= 1
 }
 
 /// Gesture for all tracked hands: two-hand gestures win, otherwise the first
@@ -297,6 +422,93 @@ pub(crate) mod tests {
         assert!(thumb_extended(&lm));
         let lm = synth_hand(true, true, true, true, ThumbPose::Tucked, 0.0);
         assert!(!thumb_extended(&lm));
+    }
+
+    /// Index bent up, thumb tip crossed over the index DIP, other fingers curled.
+    fn finger_heart_hand(angle: f32) -> Vec<Pt> {
+        let mut lm = synth_hand(false, false, false, false, ThumbPose::Tucked, 0.0);
+        let raw: [(usize, Pt); 5] = [
+            (6, [-30.0, -125.0]),
+            (7, [-20.0, -140.0]),
+            (8, [-8.0, -145.0]),
+            (3, [-50.0, -100.0]),
+            (4, [-15.0, -140.0]),
+        ];
+        let (s, c) = angle.sin_cos();
+        for (i, p) in raw {
+            lm[i] = [p[0] + 300.0, p[1] + 300.0];
+        }
+        lm.iter()
+            .map(|p| {
+                let (x, y) = (p[0] - 300.0, p[1] - 300.0);
+                [x * c - y * s + 300.0, x * s + y * c + 300.0]
+            })
+            .collect()
+    }
+
+    #[test]
+    fn finger_heart_one_hand() {
+        for a in [0.0, 0.4, -0.4] {
+            assert_eq!(
+                classify(&finger_heart_hand(a)),
+                Some(Gesture::Heart),
+                "angle {a}"
+            );
+        }
+        assert_eq!(
+            classify_hands(&[finger_heart_hand(0.0)]),
+            Some(Gesture::Heart)
+        );
+    }
+
+    /// A hand whose index fingertip is at `tip`, shifted to `x`.
+    fn hand_at(x: f32, tip: Option<Pt>) -> Vec<Pt> {
+        let mut h = synth_hand(true, true, true, true, ThumbPose::Side, 0.0);
+        for p in h.iter_mut() {
+            p[0] += x - 300.0;
+        }
+        if let Some(t) = tip {
+            let d = sub(t, h[8]);
+            for p in h.iter_mut() {
+                *p = [p[0] + d[0], p[1] + d[1]];
+            }
+        }
+        h
+    }
+
+    #[test]
+    fn scuba_needs_nose_touch_and_wave() {
+        let nose = ([640.0, 300.0], 200.0);
+        let on_nose = hand_at(0.0, Some(nose.0));
+        // 8 Hz for 2 s, other hand swinging ±80 px at ~1.5 Hz.
+        let wave = |amp: f32| {
+            let mut t = ScubaTracker::default();
+            let mut hits = 0;
+            for i in 0..16u64 {
+                let ms = i * 125;
+                let x = 1000.0 + amp * (ms as f32 / 1000.0 * 1.5 * std::f32::consts::TAU).sin();
+                if t.update(&[on_nose.clone(), hand_at(x, None)], Some(nose), ms) {
+                    hits += 1;
+                }
+            }
+            hits
+        };
+        assert!(wave(80.0) >= 8, "waving with hand on nose");
+        assert_eq!(wave(0.0), 0, "still hand is not a wave");
+
+        // Waving without touching the nose.
+        let mut t = ScubaTracker::default();
+        for i in 0..16u64 {
+            let x = if i % 2 == 0 { 900.0 } else { 1100.0 };
+            let off = hand_at(200.0, None);
+            assert!(!t.update(&[off, hand_at(x, None)], Some(nose), i * 125));
+        }
+        // No face → never.
+        let mut t = ScubaTracker::default();
+        for i in 0..16u64 {
+            let x = if i % 2 == 0 { 900.0 } else { 1100.0 };
+            assert!(!t.update(&[on_nose.clone(), hand_at(x, None)], None, i * 125));
+        }
     }
 
     /// Left and right hand meeting in a heart shape.

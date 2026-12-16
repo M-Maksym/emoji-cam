@@ -12,7 +12,7 @@ pub enum Category {
 }
 
 /// Display order; the first eight have number hotkeys 1–8 (as in the design).
-pub const ALL: [Category; 12] = [
+pub const ALL: [Category; 13] = [
     Category::Emotion(Emotion::Happy),
     Category::Emotion(Emotion::Sad),
     Category::Emotion(Emotion::Angry),
@@ -25,6 +25,7 @@ pub const ALL: [Category; 12] = [
     Category::Gesture(Gesture::Fist),
     Category::Gesture(Gesture::Ok),
     Category::Gesture(Gesture::Heart),
+    Category::Gesture(Gesture::Scuba),
 ];
 
 impl Category {
@@ -42,6 +43,7 @@ impl Category {
             Category::Gesture(Gesture::Fist) => "fist",
             Category::Gesture(Gesture::Ok) => "ok",
             Category::Gesture(Gesture::Heart) => "heart",
+            Category::Gesture(Gesture::Scuba) => "scuba",
         }
     }
 
@@ -76,6 +78,7 @@ impl Category {
             Category::Gesture(Gesture::Fist) => 50.0,
             Category::Gesture(Gesture::Ok) => 180.0,
             Category::Gesture(Gesture::Heart) => 0.0,
+            Category::Gesture(Gesture::Scuba) => 230.0,
         })
     }
 

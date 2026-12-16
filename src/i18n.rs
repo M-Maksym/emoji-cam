@@ -279,6 +279,7 @@ pub fn gesture_name(g: Gesture) -> &'static str {
         (Lang::Uk, Gesture::Fist) => "Кулак",
         (Lang::Uk, Gesture::Ok) => "OK",
         (Lang::Uk, Gesture::Heart) => "Серце",
+        (Lang::Uk, Gesture::Scuba) => "Скуба",
         (Lang::En, Gesture::ThumbsUp) => "Thumbs up",
         (Lang::En, Gesture::ThumbsDown) => "Thumbs down",
         (Lang::En, Gesture::OpenPalm) => "Open palm",
@@ -286,6 +287,7 @@ pub fn gesture_name(g: Gesture) -> &'static str {
         (Lang::En, Gesture::Fist) => "Fist",
         (Lang::En, Gesture::Ok) => "OK",
         (Lang::En, Gesture::Heart) => "Heart",
+        (Lang::En, Gesture::Scuba) => "Scuba cat",
     }
 }
 
